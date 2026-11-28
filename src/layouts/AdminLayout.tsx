@@ -1,22 +1,58 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "aws-amplify/auth";
-import { useAppDispatch } from "../stores/hooks";
+import { useAppDispatch, useAppSelector } from "../stores/hooks";
 import { clearUser } from "../stores/auth/authSlice";
 import { PATHS } from "../router/paths";
 import {
   LayoutDashboard, MapPin, Route, Building2, LogOut,
+  Menu, X, ChevronRight, Bell,
 } from "lucide-react";
 
-const NAV = [
-  { to: PATHS.DASHBOARD, label: "Dashboard", icon: LayoutDashboard },
-  { to: PATHS.DESTINATIONS, label: "Destinos", icon: MapPin },
-  { to: PATHS.RUTAS, label: "Rutas", icon: Route },
-  { to: PATHS.ORGANIZATIONS, label: "Organizaciones", icon: Building2 },
+interface NavItem {
+  to: string;
+  label: string;
+  icon: React.ElementType;
+  group?: string;
+  end?: boolean;
+}
+
+const NAV: NavItem[] = [
+  { to: PATHS.DASHBOARD,     label: "Dashboard",      icon: LayoutDashboard, group: "Principal", end: true },
+  { to: PATHS.DESTINATIONS,  label: "Destinos",       icon: MapPin,          group: "Contenido" },
+  { to: PATHS.RUTAS,         label: "Rutas",          icon: Route,           group: "Contenido" },
+  { to: PATHS.ORGANIZATIONS, label: "Organizaciones", icon: Building2,       group: "Configuración" },
 ];
+
+const GROUPS = ["Principal", "Contenido", "Configuración"];
+
+function getPageTitle(pathname: string): string {
+  if (pathname.startsWith(PATHS.DESTINATIONS)) return "Destinos";
+  if (pathname.startsWith(PATHS.RUTAS)) return "Rutas";
+  if (pathname.startsWith(PATHS.ORGANIZATIONS)) return "Organizaciones";
+  return "Dashboard";
+}
+
+function UserAvatar({ email }: { email: string }) {
+  const initials = email.split("@")[0].slice(0, 2).toUpperCase();
+  return (
+    <div style={{
+      width: 36, height: 36, borderRadius: "50%",
+      background: "#FFC928", color: "#064E3B",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize: 13, fontWeight: 800, flexShrink: 0,
+    }}>
+      {initials}
+    </div>
+  );
+}
 
 export default function AdminLayout() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const user = useAppSelector(s => s.auth.user);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   async function handleLogout() {
     await signOut();
@@ -24,80 +60,245 @@ export default function AdminLayout() {
     navigate(PATHS.LOGIN);
   }
 
-  return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      {/* Sidebar */}
-      <aside style={{
-        width: 240,
-        background: "#064E3B",
-        display: "flex",
-        flexDirection: "column",
+  const pageTitle = getPageTitle(location.pathname);
+
+  const SidebarContent = () => (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      {/* Logo */}
+      <div style={{
+        padding: "20px 20px 16px",
+        borderBottom: "1px solid rgba(255,255,255,0.08)",
         flexShrink: 0,
-        position: "fixed",
-        inset: "0 auto 0 0",
-        zIndex: 10,
       }}>
-        {/* Logo */}
-        <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-          <img src="/logo.png" alt="RutaBrasil" style={{ width: 160, display: "block" }} />
-        </div>
+        <img src="/logo.png" alt="RutaBrasil" style={{ height: 44, width: "auto", display: "block" }} />
+      </div>
 
-        {/* Nav */}
-        <nav style={{ flex: 1, padding: "16px 0", overflowY: "auto" }}>
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === PATHS.DASHBOARD}
-              style={({ isActive }) => ({
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "10px 20px",
-                color: isActive ? "#FFC928" : "rgba(255,255,255,0.85)",
-                background: isActive ? "rgba(255,201,40,0.12)" : "transparent",
-                textDecoration: "none",
-                fontSize: 14,
-                fontWeight: isActive ? 600 : 400,
-                borderLeft: isActive ? "3px solid #FFC928" : "3px solid transparent",
-                transition: "all 0.15s",
-              })}
-            >
-              <Icon size={18} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+      {/* Nav */}
+      <nav style={{ flex: 1, overflowY: "auto", padding: "12px 12px 0" }}>
+        {GROUPS.map(group => {
+          const items = NAV.filter(n => n.group === group);
+          if (!items.length) return null;
+          return (
+            <div key={group} style={{ marginBottom: 8 }}>
+              <div style={{
+                fontSize: 10, fontWeight: 700, letterSpacing: "0.08em",
+                textTransform: "uppercase", color: "rgba(255,255,255,0.35)",
+                padding: "8px 12px 4px",
+              }}>
+                {group}
+              </div>
+              {items.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  onClick={() => setSidebarOpen(false)}
+                  className="rb-nav-item"
+                  style={({ isActive }) => ({
+                    display: "flex", alignItems: "center", gap: 10,
+                    padding: "9px 12px",
+                    marginBottom: 2,
+                    borderRadius: 10,
+                    color: isActive ? "#064E3B" : "rgba(255,255,255,0.8)",
+                    background: isActive ? "#FFC928" : "transparent",
+                    textDecoration: "none",
+                    fontSize: 14,
+                    fontWeight: isActive ? 700 : 500,
+                  })}
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon size={17} style={{ flexShrink: 0 }} />
+                      <span style={{ flex: 1 }}>{label}</span>
+                      {isActive && <ChevronRight size={14} style={{ opacity: 0.5 }} />}
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </div>
+          );
+        })}
+      </nav>
 
-        {/* Logout */}
-        <div style={{ padding: 16, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-          <button
-            onClick={handleLogout}
-            style={{
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "10px 14px",
-              background: "#FFC928",
-              color: "#064E3B",
-              border: "none",
-              borderRadius: 8,
-              cursor: "pointer",
-              fontSize: 14,
-              fontWeight: 600,
-            }}
-          >
-            <LogOut size={16} />
-            Cerrar sesión
-          </button>
-        </div>
+      {/* User + Logout */}
+      <div style={{
+        padding: 12,
+        borderTop: "1px solid rgba(255,255,255,0.08)",
+        flexShrink: 0,
+      }}>
+        {user && (
+          <div style={{
+            display: "flex", alignItems: "center", gap: 10,
+            padding: "8px 10px", marginBottom: 8,
+            borderRadius: 10, background: "rgba(255,255,255,0.06)",
+          }}>
+            <UserAvatar email={user.email} />
+            <div style={{ overflow: "hidden" }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {user.email.split("@")[0]}
+              </div>
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.45)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {user.groups[0] ?? "admin"}
+              </div>
+            </div>
+          </div>
+        )}
+        <button
+          onClick={handleLogout}
+          className="rb-nav-item"
+          style={{
+            width: "100%", display: "flex", alignItems: "center", gap: 10,
+            padding: "9px 12px", background: "transparent",
+            color: "rgba(255,255,255,0.6)", border: "none", borderRadius: 10,
+            cursor: "pointer", fontSize: 14, fontWeight: 500,
+            fontFamily: "inherit",
+          }}
+        >
+          <LogOut size={16} />
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+  );
+
+  const SIDEBAR_W = 256;
+
+  return (
+    <div style={{ display: "flex", minHeight: "100vh", background: "#064E3B" }}>
+
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="rb-mobile-overlay"
+          onClick={() => setSidebarOpen(false)}
+          style={{
+            position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)",
+            zIndex: 20, display: "none",
+          }}
+          // show on mobile only via CSS
+        />
+      )}
+
+      {/* Sidebar — desktop */}
+      <aside
+        className="rb-sidebar"
+        style={{
+          width: SIDEBAR_W, flexShrink: 0,
+          position: "fixed", inset: "0 auto 0 0",
+          background: "#064E3B", zIndex: 10,
+        }}
+      >
+        <SidebarContent />
       </aside>
 
-      {/* Main content */}
-      <main style={{ flex: 1, marginLeft: 240, padding: 32, minHeight: "100vh", background: "#fffdf8" }}>
-        <Outlet />
-      </main>
+      {/* Mobile sidebar — overlay */}
+      <aside
+        className="rb-sidebar"
+        style={{
+          width: SIDEBAR_W, flexShrink: 0,
+          position: "fixed", inset: "0 auto 0 0",
+          background: "#064E3B", zIndex: 30,
+          transform: sidebarOpen ? "translateX(0)" : "translateX(-100%)",
+          display: "none", // shown via media query below
+        }}
+      />
+
+      {/* Main area */}
+      <div style={{
+        flex: 1,
+        marginLeft: SIDEBAR_W,
+        display: "flex",
+        flexDirection: "column",
+        minHeight: "100vh",
+        background: "#064E3B",
+        padding: "10px 10px 10px 0",
+      }}>
+        {/* Inner card */}
+        <div style={{
+          flex: 1,
+          background: "#f3f1eb",
+          borderRadius: 24,
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }}>
+          {/* TopBar */}
+          <header style={{
+            height: 64, flexShrink: 0,
+            background: "white",
+            borderBottom: "1px solid #e8e4da",
+            display: "flex", alignItems: "center",
+            padding: "0 28px",
+            gap: 16,
+          }}>
+            {/* Mobile hamburger */}
+            <button
+              onClick={() => setSidebarOpen(v => !v)}
+              style={{
+                display: "none", // shown via media query
+                background: "none", border: "none", cursor: "pointer",
+                color: "#064E3B", padding: 4,
+              }}
+            >
+              {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+
+            {/* Breadcrumb */}
+            <div style={{ flex: 1 }}>
+              <span style={{ fontSize: 11, color: "#9a9080", fontWeight: 500, letterSpacing: "0.04em" }}>
+                RUTABRASIL
+              </span>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#064E3B", fontFamily: "Poppins, sans-serif", lineHeight: 1.2 }}>
+                {pageTitle}
+              </div>
+            </div>
+
+            {/* Right: notifications + user */}
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <button style={{
+                width: 36, height: 36, borderRadius: "50%",
+                background: "#f3f1eb", border: "none", cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                color: "#5a7566",
+              }}>
+                <Bell size={16} />
+              </button>
+              {user && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <UserAvatar email={user.email} />
+                  <div style={{ display: "none" }}> {/* hidden on mobile */}
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#064E3B" }}>
+                      {user.email.split("@")[0]}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#5a7566" }}>
+                      {user.groups[0] ?? "ADMIN"}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </header>
+
+          {/* Page content */}
+          <main style={{ flex: 1, padding: "28px 28px 40px", overflowY: "auto" }}>
+            <Outlet />
+          </main>
+        </div>
+      </div>
+
+      {/* Responsive overrides */}
+      <style>{`
+        @media (max-width: 768px) {
+          aside[class="rb-sidebar"]:first-of-type { display: none !important; }
+          aside[class="rb-sidebar"]:last-of-type { display: block !important; }
+          div[style*="marginLeft: 256"] { margin-left: 0 !important; padding: 10px !important; }
+          header button[style*="display: none"] { display: flex !important; }
+          div.rb-mobile-overlay { display: block !important; }
+        }
+        @media (min-width: 769px) {
+          aside[class="rb-sidebar"]:last-of-type { display: none !important; }
+        }
+      `}</style>
     </div>
   );
 }

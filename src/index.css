@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -19,6 +20,12 @@
 body {
   background-color: #fffdf8;
   color: #18372e;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
   margin: 0;
 }
+
+/* Sidebar transitions */
+.rb-sidebar { transition: transform 0.25s cubic-bezier(0.4,0,0.2,1); }
+.rb-nav-item { transition: background 0.15s, color 0.15s; }
+.rb-nav-item:hover { background: rgba(255,255,255,0.08) !important; }
+.rb-mobile-overlay { transition: opacity 0.25s; }
