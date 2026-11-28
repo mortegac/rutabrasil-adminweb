@@ -1,6 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
-import AuthLayout from "@/layouts/AuthLayout";
 import AdminLayout from "@/layouts/AdminLayout";
 import PrivateRoute from "./PrivateRoute";
 import PublicRoute from "./PublicRoute";
@@ -39,17 +38,12 @@ export const router = createBrowserRouter([
     element: <PublicRoute />,
     children: [
       {
-        element: <AuthLayout />,
-        children: [
-          {
-            path: "login",
-            element: (
-              <Suspense fallback={<Fallback />}>
-                <Login />
-              </Suspense>
-            ),
-          },
-        ],
+        path: "login",
+        element: (
+          <Suspense fallback={<Fallback />}>
+            <Login />
+          </Suspense>
+        ),
       },
     ],
   },
