@@ -1,0 +1,147 @@
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import AuthLayout from "@/layouts/AuthLayout";
+import AdminLayout from "@/layouts/AdminLayout";
+import PrivateRoute from "./PrivateRoute";
+import PublicRoute from "./PublicRoute";
+import { PATHS } from "./paths";
+
+const Login = lazy(() => import("@/pages/public/Login"));
+const Dashboard = lazy(() => import("@/pages/private/Dashboard"));
+const DestinationsPage = lazy(
+  () => import("@/pages/private/Destinations/DestinationsPage")
+);
+const DestinationForm = lazy(
+  () => import("@/pages/private/Destinations/DestinationForm")
+);
+const RutasPage = lazy(() => import("@/pages/private/Rutas/RutasPage"));
+const RutaForm = lazy(() => import("@/pages/private/Rutas/RutaForm"));
+const OrganizationsPage = lazy(
+  () => import("@/pages/private/Organizations/OrganizationsPage")
+);
+const OrganizationForm = lazy(
+  () => import("@/pages/private/Organizations/OrganizationForm")
+);
+
+const Fallback = () => (
+  <div className="flex items-center justify-center h-full">
+    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand" />
+  </div>
+);
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <Navigate to={PATHS.LOGIN} replace />,
+  },
+  {
+    path: "/auth",
+    element: <PublicRoute />,
+    children: [
+      {
+        element: <AuthLayout />,
+        children: [
+          {
+            path: "login",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <Login />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/panel",
+    element: <PrivateRoute />,
+    children: [
+      {
+        element: <AdminLayout />,
+        children: [
+          {
+            index: true,
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <Dashboard />
+              </Suspense>
+            ),
+          },
+          {
+            path: "destinos",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <DestinationsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "destinos/nuevo",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <DestinationForm />
+              </Suspense>
+            ),
+          },
+          {
+            path: "destinos/:id/editar",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <DestinationForm />
+              </Suspense>
+            ),
+          },
+          {
+            path: "rutas",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <RutasPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "rutas/nueva",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <RutaForm />
+              </Suspense>
+            ),
+          },
+          {
+            path: "rutas/:id/editar",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <RutaForm />
+              </Suspense>
+            ),
+          },
+          {
+            path: "organizaciones",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <OrganizationsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "organizaciones/nueva",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <OrganizationForm />
+              </Suspense>
+            ),
+          },
+          {
+            path: "organizaciones/:id/editar",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <OrganizationForm />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+    ],
+  },
+]);

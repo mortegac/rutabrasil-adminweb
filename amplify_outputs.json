@@ -1,0 +1,49 @@
+{
+  "auth": {
+    "user_pool_id": "us-east-2_p0HduHEGc",
+    "aws_region": "us-east-2",
+    "user_pool_client_id": "jj0bf418nnafdqkuqkqvg4bjo",
+    "identity_pool_id": "us-east-2:56d99395-c9e1-482a-a72a-e589908ea167",
+    "mfa_methods": [],
+    "standard_required_attributes": ["email"],
+    "username_attributes": ["email"],
+    "user_verification_types": ["email"],
+    "groups": [
+      {"ADMIN": {"precedence": 0}},
+      {"PARTNER": {"precedence": 1}},
+      {"CLIENT": {"precedence": 2}}
+    ],
+    "mfa_configuration": "NONE",
+    "password_policy": {
+      "min_length": 8,
+      "require_lowercase": true,
+      "require_numbers": true,
+      "require_symbols": true,
+      "require_uppercase": true
+    },
+    "unauthenticated_identities_enabled": true
+  },
+  "data": {
+    "url": "https://gw6nml3nzfgqfo3ffyb3jqj3rm.appsync-api.us-east-2.amazonaws.com/graphql",
+    "aws_region": "us-east-2",
+    "api_key": "da2-uyubpmighzbqji4ilhprcfoyby",
+    "default_authorization_type": "AMAZON_COGNITO_USER_POOLS",
+    "authorization_types": ["API_KEY", "AWS_IAM"],
+    "model_introspection": {
+      "version": 1,
+      "models": {
+        "Organization": {"name":"Organization","fields":{"id":{"name":"id","isArray":false,"type":"ID","isRequired":true,"attributes":[]},"name":{"name":"name","isArray":false,"type":"String","isRequired":true,"attributes":[]},"slug":{"name":"slug","isArray":false,"type":"String","isRequired":true,"attributes":[]},"description":{"name":"description","isArray":false,"type":"String","isRequired":false,"attributes":[]},"active":{"name":"active","isArray":false,"type":"Boolean","isRequired":true,"attributes":[]},"createdAt":{"name":"createdAt","isArray":false,"type":"AWSDateTime","isRequired":false,"attributes":[],"isReadOnly":true},"updatedAt":{"name":"updatedAt","isArray":false,"type":"AWSDateTime","isRequired":false,"attributes":[],"isReadOnly":true}},"syncable":true,"pluralName":"Organizations","attributes":[{"type":"model","properties":{}},{"type":"auth","properties":{"rules":[{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","groups":["ADMIN"],"operations":["create","update","delete","read"]},{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","operations":["read"],"groups":["PARTNER"]},{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","operations":["read"],"groups":["CLIENT"]}]}}],"primaryKeyInfo":{"isCustomPrimaryKey":false,"primaryKeyFieldName":"id","sortKeyFieldNames":[]}},
+        "Destination": {"name":"Destination","fields":{"id":{"name":"id","isArray":false,"type":"ID","isRequired":true,"attributes":[]},"slug":{"name":"slug","isArray":false,"type":"String","isRequired":true,"attributes":[]},"nombre":{"name":"nombre","isArray":false,"type":"String","isRequired":true,"attributes":[]},"estado":{"name":"estado","isArray":false,"type":"String","isRequired":true,"attributes":[]},"estadoSigla":{"name":"estadoSigla","isArray":false,"type":"String","isRequired":true,"attributes":[]},"createdAt":{"name":"createdAt","isArray":false,"type":"AWSDateTime","isRequired":false,"attributes":[],"isReadOnly":true},"updatedAt":{"name":"updatedAt","isArray":false,"type":"AWSDateTime","isRequired":false,"attributes":[],"isReadOnly":true}},"syncable":true,"pluralName":"Destinations","attributes":[{"type":"model","properties":{}},{"type":"auth","properties":{"rules":[{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","groups":["ADMIN"],"operations":["create","update","delete","read"]},{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","operations":["create","read","update"],"groups":["PARTNER"]},{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","operations":["read"],"groups":["CLIENT"]},{"allow":"public","provider":"identityPool","operations":["read"]}]}}],"primaryKeyInfo":{"isCustomPrimaryKey":false,"primaryKeyFieldName":"id","sortKeyFieldNames":[]}},
+        "Ruta": {"name":"Ruta","fields":{"id":{"name":"id","isArray":false,"type":"ID","isRequired":true,"attributes":[]},"titulo":{"name":"titulo","isArray":false,"type":"String","isRequired":true,"attributes":[]},"dias":{"name":"dias","isArray":false,"type":"Int","isRequired":true,"attributes":[]},"createdAt":{"name":"createdAt","isArray":false,"type":"AWSDateTime","isRequired":false,"attributes":[],"isReadOnly":true},"updatedAt":{"name":"updatedAt","isArray":false,"type":"AWSDateTime","isRequired":false,"attributes":[],"isReadOnly":true}},"syncable":true,"pluralName":"Rutas","attributes":[{"type":"model","properties":{}},{"type":"auth","properties":{"rules":[{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","groups":["ADMIN"],"operations":["create","update","delete","read"]},{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","operations":["create","read","update"],"groups":["PARTNER"]},{"groupClaim":"cognito:groups","provider":"userPools","allow":"groups","operations":["read"],"groups":["CLIENT"]},{"allow":"public","provider":"identityPool","operations":["read"]}]}}],"primaryKeyInfo":{"isCustomPrimaryKey":false,"primaryKeyFieldName":"id","sortKeyFieldNames":[]}}
+      },
+      "enums": {
+        "DestinationMacroregion": {"name":"DestinationMacroregion","values":["NORTE","NORDESTE","CENTRO_OESTE","SUDESTE","SUL"]},
+        "DestinationNivelPrecios": {"name":"DestinationNivelPrecios","values":["BARATO","MEDIO","CARO"]},
+        "RutaPerfil": {"name":"RutaPerfil","values":["EXPRESS","CLASICA","EPICA"]},
+        "UserOrganizationRole": {"name":"UserOrganizationRole","values":["ADMIN","PARTNER","CLIENT"]}
+      },
+      "nonModels": {}
+    }
+  },
+  "version": "1.5"
+}

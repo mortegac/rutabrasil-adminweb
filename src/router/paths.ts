@@ -1,0 +1,15 @@
+export const PATHS = {
+  AUTH: "/auth",
+  LOGIN: "/auth/login",
+  PANEL: "/panel",
+  DASHBOARD: "/panel",
+  DESTINATIONS: "/panel/destinos",
+  DESTINATION_NEW: "/panel/destinos/nuevo",
+  DESTINATION_EDIT: "/panel/destinos/:id/editar",
+  RUTAS: "/panel/rutas",
+  RUTA_NEW: "/panel/rutas/nueva",
+  RUTA_EDIT: "/panel/rutas/:id/editar",
+  ORGANIZATIONS: "/panel/organizaciones",
+  ORGANIZATION_NEW: "/panel/organizaciones/nueva",
+  ORGANIZATION_EDIT: "/panel/organizaciones/:id/editar",
+} as const;
