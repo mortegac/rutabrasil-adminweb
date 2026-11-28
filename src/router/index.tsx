@@ -21,6 +21,9 @@ const OrganizationsPage = lazy(
 const OrganizationForm = lazy(
   () => import("@/pages/private/Organizations/OrganizationForm")
 );
+const LogisticaPage = lazy(
+  () => import("@/pages/private/Logistica/LogisticaPage")
+);
 
 const Fallback = () => (
   <div className="flex items-center justify-center h-full">
@@ -131,6 +134,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Fallback />}>
                 <OrganizationForm />
+              </Suspense>
+            ),
+          },
+          {
+            path: "logistica",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <LogisticaPage />
               </Suspense>
             ),
           },

@@ -42,3 +42,13 @@ export interface Ruta {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export interface LogisticaItem {
+  id: string;
+  categoria: "CLIMA" | "DINERO" | "DOCUMENTACION" | "CONECTIVIDAD";
+  titulo: string;
+  contenido?: string | null;
+  orden?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
+}

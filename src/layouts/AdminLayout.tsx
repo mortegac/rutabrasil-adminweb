@@ -6,7 +6,7 @@ import { clearUser } from "../stores/auth/authSlice";
 import { PATHS } from "../router/paths";
 import {
   LayoutDashboard, MapPin, Route, Building2, LogOut,
-  Menu, X, ChevronRight, Bell,
+  Menu, X, ChevronRight, Bell, BookOpen,
 } from "lucide-react";
 
 interface NavItem {
@@ -21,6 +21,7 @@ const NAV: NavItem[] = [
   { to: PATHS.DASHBOARD,     label: "Dashboard",      icon: LayoutDashboard, group: "Principal", end: true },
   { to: PATHS.DESTINATIONS,  label: "Destinos",       icon: MapPin,          group: "Contenido" },
   { to: PATHS.RUTAS,         label: "Rutas",          icon: Route,           group: "Contenido" },
+  { to: PATHS.LOGISTICA,     label: "Logística",      icon: BookOpen,        group: "Contenido" },
   { to: PATHS.ORGANIZATIONS, label: "Organizaciones", icon: Building2,       group: "Configuración" },
 ];
 
@@ -29,6 +30,7 @@ const GROUPS = ["Principal", "Contenido", "Configuración"];
 function getPageTitle(pathname: string): string {
   if (pathname.startsWith(PATHS.DESTINATIONS)) return "Destinos";
   if (pathname.startsWith(PATHS.RUTAS)) return "Rutas";
+  if (pathname.startsWith(PATHS.LOGISTICA)) return "Logística";
   if (pathname.startsWith(PATHS.ORGANIZATIONS)) return "Organizaciones";
   return "Dashboard";
 }
