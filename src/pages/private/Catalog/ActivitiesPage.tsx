@@ -17,9 +17,10 @@ const GET_PLACE = `
   }
 `;
 
+// GSI activitiesByPlace: consulta indexada, sin scan
 const LIST_ACTIVITIES = `
-  query ListActivities($placeId: ID!) {
-    listActivities(limit: 500, filter: { placeId: { eq: $placeId } }) {
+  query ActivitiesByPlace($placeId: ID!) {
+    activitiesByPlace(placeId: $placeId, limit: 500) {
       items { id placeId nombre tipo descripcion duracion notas }
     }
   }
@@ -102,7 +103,7 @@ export default function ActivitiesPage() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       setPlace((pRes as any).data?.getPlace ?? null);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const list: Activity[] = (aRes as any).data?.listActivities?.items ?? [];
+      const list: Activity[] = (aRes as any).data?.activitiesByPlace?.items ?? [];
       list.sort((a, b) => a.nombre.localeCompare(b.nombre));
       setItems(list);
     } catch {

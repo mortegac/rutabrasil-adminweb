@@ -18,9 +18,10 @@ const GET_ACTIVITY = `
   }
 `;
 
+// GSI pricesByActivity (sort key fechaInicio): indexada y ordenada
 const LIST_PRICES = `
-  query ListPriceEntries($activityId: ID!) {
-    listPriceEntries(limit: 500, filter: { activityId: { eq: $activityId } }) {
+  query PricesByActivity($activityId: ID!) {
+    pricesByActivity(activityId: $activityId, limit: 500, sortDirection: ASC) {
       items {
         id activityId fechaInicio fechaFin temporada precioBRL
         precioReducidoBRL diasGratis descuentos notas
@@ -108,7 +109,7 @@ export default function PricesPage() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       setActivity((aRes as any).data?.getActivity ?? null);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const list: PriceEntry[] = (pRes as any).data?.listPriceEntries?.items ?? [];
+      const list: PriceEntry[] = (pRes as any).data?.pricesByActivity?.items ?? [];
       list.sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio));
       setItems(list);
     } catch {

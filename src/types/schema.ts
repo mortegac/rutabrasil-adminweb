@@ -65,6 +65,8 @@ export interface Place {
   nombre: string;
   tipo?: PlaceTipo | null;
   zona?: string | null;
+  lat?: number | null;
+  lon?: number | null;
   descripcion?: string | null;
   destacado?: string | null;
   costoAccesoBRL?: number | null;

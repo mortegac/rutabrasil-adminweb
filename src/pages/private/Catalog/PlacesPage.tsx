@@ -7,21 +7,24 @@ import { Plus, Edit2, Trash2, ListTree } from "lucide-react";
 import SlideOver from "../../../components/ui/SlideOver";
 import SearchBar from "../../../components/ui/SearchBar";
 import { usePermissions } from "../../../hooks/usePermissions";
+import BrazilMap from "./BrazilMap";
+import StatsTab from "./StatsTab";
 import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_PLACE_BADGE } from "./catalogShared";
 
 // ─── GraphQL ────────────────────────────────────────────────────────────────
 
 const LIST_DESTINATIONS = `
   query ListDestinations {
-    listDestinations(limit: 200) { items { id nombre slug } }
+    listDestinations(limit: 200) { items { id nombre slug lat lon macroregion } }
   }
 `;
 
+// GSI placesByDestino: consulta indexada, sin scan
 const LIST_PLACES = `
-  query ListPlaces($destinoId: ID!) {
-    listPlaces(limit: 500, filter: { destinoId: { eq: $destinoId } }) {
+  query PlacesByDestino($destinoId: ID!) {
+    placesByDestino(destinoId: $destinoId, limit: 500) {
       items {
-        id destinoId nombre tipo zona descripcion destacado
+        id destinoId nombre tipo zona lat lon descripcion destacado
         costoAccesoBRL horario notas orden
       }
     }
@@ -55,6 +58,8 @@ interface PlaceForm {
   nombre: string;
   tipo: PlaceTipo | "";
   zona: string;
+  lat: string;
+  lon: string;
   descripcion: string;
   destacado: string;
   costoAccesoBRL: string;
@@ -64,7 +69,7 @@ interface PlaceForm {
 }
 
 function emptyForm(): PlaceForm {
-  return { id: "", nombre: "", tipo: "", zona: "", descripcion: "", destacado: "", costoAccesoBRL: "", horario: "", notas: "", orden: "" };
+  return { id: "", nombre: "", tipo: "", zona: "", lat: "", lon: "", descripcion: "", destacado: "", costoAccesoBRL: "", horario: "", notas: "", orden: "" };
 }
 
 function toForm(p: Place): PlaceForm {
@@ -73,6 +78,8 @@ function toForm(p: Place): PlaceForm {
     nombre: p.nombre ?? "",
     tipo: (p.tipo as PlaceTipo) ?? "",
     zona: p.zona ?? "",
+    lat: p.lat != null ? String(p.lat) : "",
+    lon: p.lon != null ? String(p.lon) : "",
     descripcion: p.descripcion ?? "",
     destacado: p.destacado ?? "",
     costoAccesoBRL: p.costoAccesoBRL != null ? String(p.costoAccesoBRL) : "",
@@ -97,6 +104,7 @@ export default function PlacesPage() {
   const [slideOpen, setSlideOpen] = useState(false);
   const [form, setForm] = useState<PlaceForm>(emptyForm());
   const isEdit = !!form.id;
+  const [tab, setTab] = useState<"catalogo" | "mapa" | "stats">("catalogo");
 
   const [search, setSearch] = useState("");
   const [filterTipo, setFilterTipo] = useState("");
@@ -126,7 +134,7 @@ export default function PlacesPage() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const res = await (client as any).graphql({ query: LIST_PLACES, variables: { destinoId: dId } });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const list: Place[] = (res as any).data?.listPlaces?.items ?? [];
+      const list: Place[] = (res as any).data?.placesByDestino?.items ?? [];
       list.sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999) || a.nombre.localeCompare(b.nombre));
       setItems(list);
     } catch {
@@ -150,6 +158,8 @@ export default function PlacesPage() {
   async function handleSave() {
     if (!form.nombre.trim()) { toast.error("El nombre es obligatorio"); return; }
     if (!destinoId) { toast.error("Selecciona un destino"); return; }
+    if (form.lat === "" || form.lon === "") { toast.error("Latitud y longitud son obligatorias para ubicar el lugar en el mapa"); return; }
+    if (Math.abs(Number(form.lat)) > 90 || Math.abs(Number(form.lon)) > 180) { toast.error("Coordenadas fuera de rango: latitud -90 a 90, longitud -180 a 180"); return; }
     setSaving(true);
     try {
       const input: Record<string, unknown> = {
@@ -157,6 +167,8 @@ export default function PlacesPage() {
         nombre: form.nombre,
         tipo: form.tipo || null,
         zona: form.zona || null,
+        lat: form.lat !== "" ? Number(form.lat) : null,
+        lon: form.lon !== "" ? Number(form.lon) : null,
         descripcion: form.descripcion || null,
         destacado: form.destacado || null,
         costoAccesoBRL: form.costoAccesoBRL !== "" ? Number(form.costoAccesoBRL) : null,
@@ -223,6 +235,34 @@ export default function PlacesPage() {
         )}
       </div>
 
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
+        {([["catalogo", "Catálogo de actividades"], ["mapa", "Mapa de zonas"], ["stats", "Dashboard"]] as const).map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            style={{
+              padding: "9px 18px", borderRadius: 24, border: "none", cursor: "pointer",
+              fontWeight: 700, fontSize: 13,
+              background: tab === k ? "#064E3B" : "#e8e4da",
+              color: tab === k ? "white" : "#18372e",
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "mapa" && (
+        <BrazilMap
+          destinations={destinations}
+          selectedId={destinoId}
+          onSelect={(id) => { setDestinoId(id); setTab("catalogo"); }}
+        />
+      )}
+      {tab === "stats" && <StatsTab />}
+
+      {tab === "catalogo" && (<>
       {/* Search & filters */}
       <SearchBar value={search} onChange={setSearch} placeholder="Buscar por nombre o zona...">
         <select value={destinoId} onChange={(e) => setDestinoId(e.target.value)} style={selectStyle}>
@@ -290,6 +330,8 @@ export default function PlacesPage() {
         </div>
       )}
 
+      </>)}
+
       {/* SlideOver */}
       <SlideOver open={slideOpen} onClose={handleClose} title={isEdit ? "Editar lugar" : "Nuevo lugar"} width={540}>
         <div>
@@ -314,6 +356,16 @@ export default function PlacesPage() {
             <div>
               <label style={labelStyle}>Costo de acceso (R$)</label>
               <input style={inputStyle} type="number" min={0} step="0.01" value={form.costoAccesoBRL} onChange={(e) => setField("costoAccesoBRL", e.target.value)} placeholder="0 = gratis" />
+            </div>
+          </div>
+          <div style={fieldRow}>
+            <div>
+              <label style={labelStyle}>Latitud *</label>
+              <input style={inputStyle} type="number" step="0.0001" value={form.lat} onChange={(e) => setField("lat", e.target.value)} placeholder="-22.9711" />
+            </div>
+            <div>
+              <label style={labelStyle}>Longitud *</label>
+              <input style={inputStyle} type="number" step="0.0001" value={form.lon} onChange={(e) => setField("lon", e.target.value)} placeholder="-43.1822" />
             </div>
           </div>
           <div style={{ marginBottom: 16 }}>

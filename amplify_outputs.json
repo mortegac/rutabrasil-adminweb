@@ -1247,6 +1247,20 @@
               "isRequired": false,
               "attributes": []
             },
+            "lat": {
+              "name": "lat",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
+            "lon": {
+              "name": "lon",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
             "descripcion": {
               "name": "descripcion",
               "isArray": false,
@@ -1328,6 +1342,16 @@
             {
               "type": "model",
               "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "placesByDestinoId",
+                "queryField": "placesByDestino",
+                "fields": [
+                  "destinoId"
+                ]
+              }
             },
             {
               "type": "auth",
@@ -1503,6 +1527,16 @@
             {
               "type": "model",
               "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "activitiesByPlaceId",
+                "queryField": "activitiesByPlace",
+                "fields": [
+                  "placeId"
+                ]
+              }
             },
             {
               "type": "auth",
@@ -1683,6 +1717,17 @@
             {
               "type": "model",
               "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "priceEntriesByActivityIdAndFechaInicio",
+                "queryField": "pricesByActivity",
+                "fields": [
+                  "activityId",
+                  "fechaInicio"
+                ]
+              }
             },
             {
               "type": "auth",
