@@ -6,8 +6,9 @@ import type { Destination } from "../../../types/schema";
 // equirectangular lineal (lon -74..-34 → x 0..520, lat 5.3..-33.8 → y 0..560).
 // Los marcadores se ubican por lat/lon reales del modelo Destination.
 
-const X = (lon: number) => (lon + 74) * 13;
-const Y = (lat: number) => (5.3 - lat) * 14.3;
+// Proyección: Sudamérica completa (lon -82..-34, lat 12.6..-55.5)
+const X = (lon: number) => (lon + 82) * 11.6;
+const Y = (lat: number) => (12.6 - lat) * 11.6;
 
 type Pt = [number, number]; // [lon, lat]
 
@@ -37,25 +38,40 @@ const REGIONS: Record<string, { color: string; label: string; labelAt: Pt; pts: 
 // Silueta del continente (recortada al lienzo): lo que no cubre Brasil
 // queda en gris = países colindantes. El mar es el fondo celeste.
 const CONTINENT: Pt[] = [
-  [-74, 5.3], [-58.5, 5.3], [-57.3, 5.0], [-55.9, 5.3], [-52.6, 5.3], [-51.8, 4.6],
-  [-51.2, 4.4], [-50, 0.1], [-48, -0.7], [-44.3, -2.4], [-41.8, -2.9], [-38.5, -3.6],
-  [-35.5, -5.2], [-34.8, -7.2], [-35.2, -9], [-37.7, -12.1], [-39.1, -18.1],
-  [-40.1, -20.3], [-41.2, -21.6], [-42, -23], [-44.7, -23.4], [-46.4, -24],
-  [-48.1, -25.3], [-48.6, -26.2], [-48.5, -27.6], [-48.8, -28.6], [-50.7, -30.3],
-  [-52.1, -32.1], [-53.4, -33.7], [-53.8, -33.8], [-71.8, -33.8], [-71.6, -33],
-  [-71.5, -29.9], [-70.4, -23], [-70.3, -18.4], [-72, -17], [-74, -15.4],
+  // Caribe y Pacífico (Colombia-Ecuador-Perú-Chile)
+  [-71.7, 12.4], [-74.9, 11.1], [-75.6, 9.4], [-76.9, 8.6], [-77.4, 8.7],
+  [-77.7, 7.1], [-78.8, 1.4], [-80.9, -1], [-81.3, -4.2], [-79.9, -6.8],
+  [-77.2, -12], [-75.1, -15.4], [-70.3, -18.4], [-70.4, -23], [-71.5, -29.9],
+  [-71.6, -33], [-72.6, -35.5], [-73.2, -37.2], [-73.7, -39.8], [-73.5, -41.8],
+  [-74.5, -46], [-75.1, -48.8], [-74.5, -51], [-72.5, -53.1], [-70.9, -53.8],
+  [-68.6, -54.9], [-66.5, -55],
+  // Atlántico sur (Argentina-Uruguay)
+  [-68.4, -52.3], [-67.5, -49], [-65.8, -47.1], [-65.3, -45], [-64.3, -42.4],
+  [-62.3, -38.8], [-57.5, -38.1], [-57.9, -34.5], [-56, -34.9], [-54.9, -34.9],
+  [-53.4, -33.7],
+  // Costa atlántica de Brasil (sur a norte)
+  [-52.1, -32.1], [-50.7, -30.3], [-48.8, -28.6], [-48.5, -27.6], [-48.6, -26.2],
+  [-48.1, -25.3], [-46.4, -24], [-44.7, -23.4], [-42, -23], [-41.2, -21.6],
+  [-40.1, -20.3], [-39.1, -18.1], [-37.7, -12.1], [-35.2, -9], [-34.8, -7.2],
+  [-35.5, -5.2], [-38.5, -3.6], [-41.8, -2.9], [-44.3, -2.4], [-48, -0.7],
+  [-50, 0.1], [-51.2, 4.4],
+  // Guayanas y costa caribeña de Venezuela
+  [-52, 4.9], [-54, 5.8], [-55.9, 5.9], [-57.3, 6.2], [-58.5, 6.9], [-60, 8.3],
+  [-62.7, 10.7], [-64.2, 10.5], [-66.9, 10.6], [-70, 11.6],
 ];
 
 // Países colindantes (etiquetas sobre la zona gris)
-const NEIGHBORS: { name: string; at: Pt }[] = [
-  { name: "VENEZUELA", at: [-66.5, 3.4] },
-  { name: "COLOMBIA", at: [-72.2, 0.8] },
-  { name: "PERÚ", at: [-72.4, -9] },
+const NEIGHBORS: { name: string; at: Pt; rotate?: number }[] = [
+  { name: "VENEZUELA", at: [-66, 7.5] },
+  { name: "COLOMBIA", at: [-73.5, 4] },
+  { name: "ECUADOR", at: [-78.6, -1.4] },
+  { name: "GUYANAS", at: [-58, 3.5] },
+  { name: "PERÚ", at: [-75.3, -9.5] },
   { name: "BOLIVIA", at: [-64.8, -17.5] },
-  { name: "PARAGUAY", at: [-58.7, -22.3] },
-  { name: "ARGENTINA", at: [-64.5, -29] },
-  { name: "CHILE", at: [-70.7, -29.3] },
-  { name: "URUGUAY", at: [-56.3, -32.9] },
+  { name: "PARAGUAY", at: [-58.9, -22.6] },
+  { name: "ARGENTINA", at: [-65.5, -36] },
+  { name: "CHILE", at: [-71.8, -38.5], rotate: -75 },
+  { name: "URUGUAY", at: [-56.1, -33.3] },
 ];
 
 const REGION_ORDER = ["NORTE", "NORDESTE", "CENTRO_OESTE", "SUDESTE", "SUL"];
@@ -134,7 +150,7 @@ export default function BrazilMap({ destinations, selectedId, onSelect }: Brazil
     // mantener dentro del lienzo
     for (const p of pos) {
       p.x = Math.min(552, Math.max(8, p.x));
-      p.y = Math.min(572, Math.max(8, p.y));
+      p.y = Math.min(782, Math.max(8, p.y));
     }
     return pos;
   }, [withCoords.map((d) => d.id).join()]);
@@ -143,17 +159,18 @@ export default function BrazilMap({ destinations, selectedId, onSelect }: Brazil
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Mapa */}
       <div style={{ background: "#e8f3f8", borderRadius: 12, border: "1px solid #F2E5C8", padding: 16, width: "100%", boxSizing: "border-box" }}>
-        <svg viewBox="0 0 560 580" style={{ width: "100%", maxWidth: 480, height: "auto", display: "block", margin: "0 auto" }} role="img" aria-label="Mapa de Brasil con las zonas del catálogo">
+        <svg viewBox="0 0 560 790" style={{ width: "100%", maxWidth: 440, height: "auto", display: "block" }} role="img" aria-label="Mapa de Brasil con las zonas del catálogo">
           {/* Mar de fondo */}
-          <rect x="0" y="0" width="560" height="580" fill="#e8f3f8" rx="8" />
+          <rect x="0" y="0" width="560" height="790" fill="#e8f3f8" rx="8" />
           {/* Países colindantes en gris (silueta del continente bajo Brasil) */}
           <polygon points={poly(CONTINENT)} fill="#e3e0d8" stroke="#c9c5b9" strokeWidth={1} strokeLinejoin="round" />
           {NEIGHBORS.map((n) => (
-            <text key={n.name} x={X(n.at[0])} y={Y(n.at[1])} textAnchor="middle" fontSize={9} fontWeight={600} fill="#8a8577" letterSpacing=".04em">{n.name}</text>
+            <text key={n.name} x={X(n.at[0])} y={Y(n.at[1])} textAnchor="middle" fontSize={9} fontWeight={600} fill="#8a8577" letterSpacing=".04em"
+              transform={n.rotate ? `rotate(${n.rotate} ${X(n.at[0])} ${Y(n.at[1])})` : undefined}>{n.name}</text>
           ))}
           {/* Océanos */}
-          <text x={550} y={Y(-29.5)} textAnchor="end" fontSize={11} fontStyle="italic" fontWeight={600} fill="#7fa8bc" letterSpacing=".08em">OCÉANO ATLÁNTICO</text>
-          <text x={10} y={Y(-26.5)} textAnchor="start" fontSize={11} fontStyle="italic" fontWeight={600} fill="#7fa8bc" letterSpacing=".08em">OCÉANO{"\u00A0"}PACÍFICO</text>
+          <text x={X(-44)} y={Y(-45)} textAnchor="middle" fontSize={12} fontStyle="italic" fontWeight={600} fill="#7fa8bc" letterSpacing=".08em">OCÉANO ATLÁNTICO</text>
+          <text x={X(-79.5)} y={Y(-33)} textAnchor="start" fontSize={12} fontStyle="italic" fontWeight={600} fill="#7fa8bc" letterSpacing=".08em">OCÉANO{"\u00A0"}PACÍFICO</text>
           {REGION_ORDER.map((k) => {
             const r = REGIONS[k];
             return (
