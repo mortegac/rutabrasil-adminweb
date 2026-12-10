@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { client } from "../../../lib/amplify-client";
 import type { Destination } from "../../../types/schema";
 
 // Mapa simplificado de Brasil: 5 macroregiones proyectadas con
@@ -35,7 +36,11 @@ const REGIONS: Record<string, { color: string; label: string; labelAt: Pt; pts: 
 
 const REGION_ORDER = ["NORTE", "NORDESTE", "CENTRO_OESTE", "SUDESTE", "SUL"];
 
-// Resumen de ciudades y atractivos principales por zona
+const LIST_ZONES = `
+  query ListZones { listZones(limit: 20) { items { key nombre descripcion } } }
+`;
+
+// Fallback si la tabla Zone aún no tiene registros (la fuente es la BD)
 const REGION_RESUMEN: Record<string, string> = {
   NORTE: "Amazonía: Manaos, Alter do Chão, selva y ríos amazónicos.",
   NORDESTE: "Playas y cultura: Salvador, Recife, Fortaleza, Maragogi, Jericoacoara, Porto de Galinhas y los Lençóis Maranhenses.",
@@ -56,6 +61,21 @@ const R = 7.5;          // radio del marcador
 const MIN_DIST = R * 2 + 2; // separación mínima entre centros
 
 export default function BrazilMap({ destinations, selectedId, onSelect }: BrazilMapProps) {
+  const [zoneDescs, setZoneDescs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    (async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const res = await (client as any).graphql({ query: LIST_ZONES });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const items: { key: string; descripcion: string }[] = (res as any).data?.listZones?.items ?? [];
+        const map: Record<string, string> = {};
+        items.forEach((z) => { map[z.key] = z.descripcion; });
+        setZoneDescs(map);
+      } catch { /* fallback estático */ }
+    })();
+  }, []);
+
   const withCoords = destinations
     .filter((d) => d.lat != null && d.lon != null)
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
@@ -157,7 +177,7 @@ export default function BrazilMap({ destinations, selectedId, onSelect }: Brazil
                 </span>
               </div>
               <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "#5a7566", lineHeight: 1.5 }}>
-                {REGION_RESUMEN[k]}
+                {zoneDescs[k] ?? REGION_RESUMEN[k]}
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "2px 10px" }}>
                 {dests.map((d) => (

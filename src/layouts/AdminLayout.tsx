@@ -9,6 +9,7 @@ import {
   Menu, X, ChevronRight, Bell, BookOpen, Landmark,
 } from "lucide-react";
 import { usePermissions } from "../hooks/usePermissions";
+import RatesTicker from "../components/ui/RatesTicker";
 
 interface NavItem {
   to: string;
@@ -261,8 +262,9 @@ export default function AdminLayout() {
               </div>
             </div>
 
-            {/* Right: notifications + user */}
+            {/* Right: rates ticker + notifications + user */}
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <RatesTicker />
               <button style={{
                 width: 36, height: 36, borderRadius: "50%",
                 background: "#f3f1eb", border: "none", cursor: "pointer",
