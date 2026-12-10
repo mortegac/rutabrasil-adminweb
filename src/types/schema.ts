@@ -52,3 +52,63 @@ export interface LogisticaItem {
   createdAt?: string;
   updatedAt?: string;
 }
+
+// ─── Catálogo turístico: Destination → Place → Activity → PriceEntry ───
+
+export type PlaceTipo = "PLAYA" | "SECTOR" | "MUSEO" | "ATRACCION" | "PARQUE";
+export type ActivityTipo = "TOUR" | "AVENTURA" | "GASTRONOMIA" | "EVENTO" | "ENTRADA";
+export type Temporada = "BAJA" | "ALTA";
+
+export interface Place {
+  id: string;
+  destinoId: string;
+  nombre: string;
+  tipo?: PlaceTipo | null;
+  zona?: string | null;
+  descripcion?: string | null;
+  destacado?: string | null;
+  costoAccesoBRL?: number | null;
+  horario?: string | null;
+  notas?: string | null;
+  orden?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Activity {
+  id: string;
+  placeId: string;
+  nombre: string;
+  tipo?: ActivityTipo | null;
+  descripcion?: string | null;
+  duracion?: string | null;
+  notas?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PriceEntry {
+  id: string;
+  activityId: string;
+  fechaInicio: string;
+  fechaFin?: string | null;
+  temporada?: Temporada | null;
+  precioBRL: number;
+  precioReducidoBRL?: number | null;
+  diasGratis?: string | null;
+  descuentos?: string | null;
+  notas?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Permission {
+  id: string;
+  key: string;
+  nombre: string;
+  descripcion?: string | null;
+  groupsJson: string;
+  active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}

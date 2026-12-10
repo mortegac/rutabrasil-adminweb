@@ -6,8 +6,9 @@ import { clearUser } from "../stores/auth/authSlice";
 import { PATHS } from "../router/paths";
 import {
   LayoutDashboard, MapPin, Route, Building2, LogOut,
-  Menu, X, ChevronRight, Bell, BookOpen,
+  Menu, X, ChevronRight, Bell, BookOpen, Landmark,
 } from "lucide-react";
+import { usePermissions } from "../hooks/usePermissions";
 
 interface NavItem {
   to: string;
@@ -15,6 +16,8 @@ interface NavItem {
   icon: React.ElementType;
   group?: string;
   end?: boolean;
+  /** key del modelo Permission (base de datos) que habilita este menú */
+  perm?: string;
 }
 
 const NAV: NavItem[] = [
@@ -22,6 +25,7 @@ const NAV: NavItem[] = [
   { to: PATHS.DESTINATIONS,  label: "Destinos",       icon: MapPin,          group: "Contenido" },
   { to: PATHS.RUTAS,         label: "Rutas",          icon: Route,           group: "Contenido" },
   { to: PATHS.LOGISTICA,     label: "Logística",      icon: BookOpen,        group: "Contenido" },
+  { to: PATHS.CATALOGO,      label: "Catálogo",       icon: Landmark,        group: "Contenido", perm: "menu.catalogo" },
   { to: PATHS.ORGANIZATIONS, label: "Organizaciones", icon: Building2,       group: "Configuración" },
 ];
 
@@ -31,6 +35,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith(PATHS.DESTINATIONS)) return "Destinos";
   if (pathname.startsWith(PATHS.RUTAS)) return "Rutas";
   if (pathname.startsWith(PATHS.LOGISTICA)) return "Logística";
+  if (pathname.startsWith(PATHS.CATALOGO)) return "Catálogo turístico";
   if (pathname.startsWith(PATHS.ORGANIZATIONS)) return "Organizaciones";
   return "Dashboard";
 }
@@ -55,6 +60,7 @@ export default function AdminLayout() {
   const location = useLocation();
   const user = useAppSelector(s => s.auth.user);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { hasPermission } = usePermissions();
 
   async function handleLogout() {
     await signOut();
@@ -78,7 +84,7 @@ export default function AdminLayout() {
       {/* Nav */}
       <nav style={{ flex: 1, overflowY: "auto", padding: "12px 12px 0" }}>
         {GROUPS.map(group => {
-          const items = NAV.filter(n => n.group === group);
+          const items = NAV.filter(n => n.group === group && (!n.perm || hasPermission(n.perm)));
           if (!items.length) return null;
           return (
             <div key={group} style={{ marginBottom: 8 }}>
