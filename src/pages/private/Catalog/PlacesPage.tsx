@@ -8,6 +8,7 @@ import SlideOver from "../../../components/ui/SlideOver";
 import SearchBar from "../../../components/ui/SearchBar";
 import { usePermissions } from "../../../hooks/usePermissions";
 import BrazilMap from "./BrazilMap";
+import DestinationCityMap from "./DestinationCityMap";
 import StatsTab from "./StatsTab";
 import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_PLACE_BADGE } from "./catalogShared";
 
@@ -96,6 +97,8 @@ export default function PlacesPage() {
   const { canWrite } = usePermissions();
 
   const [destinations, setDestinations] = useState<Destination[]>([]);
+  // Destino resaltado en el tab Mapa (muestra su mapa de ciudad a la derecha)
+  const [mapDetailId, setMapDetailId] = useState<string>("");
   const [destinoId, setDestinoId] = useState("");
   const [items, setItems] = useState<Place[]>([]);
   const [loading, setLoading] = useState(true);
@@ -254,11 +257,24 @@ export default function PlacesPage() {
       </div>
 
       {tab === "mapa" && (
-        <BrazilMap
-          destinations={destinations}
-          selectedId={destinoId}
-          onSelect={(id) => { setDestinoId(id); setTab("catalogo"); }}
-        />
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(380px, 1fr) minmax(420px, 1.2fr)", gap: 16, alignItems: "start" }}>
+          <BrazilMap
+            destinations={destinations}
+            selectedId={mapDetailId ?? destinoId}
+            onSelect={(id) => setMapDetailId(id)}
+          />
+          {(mapDetailId ?? destinoId) ? (
+            <DestinationCityMap
+              destinoId={mapDetailId ?? destinoId}
+              destinoNombre={destinations.find((d) => d.id === (mapDetailId ?? destinoId))?.nombre ?? ""}
+              onOpenCatalog={() => { setDestinoId(mapDetailId ?? destinoId); setTab("catalogo"); }}
+            />
+          ) : (
+            <div style={{ background: "white", border: "1px dashed #c7dde8", borderRadius: 14, padding: 40, textAlign: "center", color: "#5a7566" }}>
+              Selecciona un número del mapa para ver la zona con sus atractivos.
+            </div>
+          )}
+        </div>
       )}
       {tab === "stats" && <StatsTab />}
 
