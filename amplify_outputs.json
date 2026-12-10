@@ -1029,8 +1029,7 @@
               "isArray": false,
               "type": "AWSDateTime",
               "isRequired": false,
-              "attributes": [],
-              "isReadOnly": true
+              "attributes": []
             },
             "updatedAt": {
               "name": "updatedAt",
@@ -1047,6 +1046,17 @@
             {
               "type": "model",
               "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "plannerTripsBySourceAndCreatedAt",
+                "queryField": "tripsBySource",
+                "fields": [
+                  "source",
+                  "createdAt"
+                ]
+              }
             },
             {
               "type": "auth",
@@ -1361,6 +1371,145 @@
                     "provider": "apiKey",
                     "operations": [
                       "read"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "primaryKeyInfo": {
+            "isCustomPrimaryKey": false,
+            "primaryKeyFieldName": "id",
+            "sortKeyFieldNames": []
+          }
+        },
+        "DataSource": {
+          "name": "DataSource",
+          "fields": {
+            "id": {
+              "name": "id",
+              "isArray": false,
+              "type": "ID",
+              "isRequired": true,
+              "attributes": []
+            },
+            "url": {
+              "name": "url",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "detalle": {
+              "name": "detalle",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "metodo": {
+              "name": "metodo",
+              "isArray": false,
+              "type": {
+                "enum": "DataSourceMetodo"
+              },
+              "isRequired": false,
+              "attributes": []
+            },
+            "fechaEjecucion": {
+              "name": "fechaEjecucion",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "usuarioCreacion": {
+              "name": "usuarioCreacion",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "categoria": {
+              "name": "categoria",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "createdAt": {
+              "name": "createdAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            },
+            "updatedAt": {
+              "name": "updatedAt",
+              "isArray": false,
+              "type": "AWSDateTime",
+              "isRequired": false,
+              "attributes": [],
+              "isReadOnly": true
+            }
+          },
+          "syncable": true,
+          "pluralName": "DataSources",
+          "attributes": [
+            {
+              "type": "model",
+              "properties": {}
+            },
+            {
+              "type": "key",
+              "properties": {
+                "name": "dataSourcesByCategoriaAndFechaEjecucion",
+                "queryField": "sourcesByCategoria",
+                "fields": [
+                  "categoria",
+                  "fechaEjecucion"
+                ]
+              }
+            },
+            {
+              "type": "auth",
+              "properties": {
+                "rules": [
+                  {
+                    "groupClaim": "cognito:groups",
+                    "provider": "userPools",
+                    "allow": "groups",
+                    "groups": [
+                      "ADMIN"
+                    ],
+                    "operations": [
+                      "create",
+                      "update",
+                      "delete",
+                      "read"
+                    ]
+                  },
+                  {
+                    "groupClaim": "cognito:groups",
+                    "provider": "userPools",
+                    "allow": "groups",
+                    "operations": [
+                      "read"
+                    ],
+                    "groups": [
+                      "PARTNER"
+                    ]
+                  },
+                  {
+                    "groupClaim": "cognito:groups",
+                    "provider": "userPools",
+                    "allow": "groups",
+                    "operations": [
+                      "read"
+                    ],
+                    "groups": [
+                      "CLIENT"
                     ]
                   }
                 ]
@@ -2550,6 +2699,13 @@
             "DINERO",
             "DOCUMENTACION",
             "CONECTIVIDAD"
+          ]
+        },
+        "DataSourceMetodo": {
+          "name": "DataSourceMetodo",
+          "values": [
+            "WEBSCRAPING",
+            "API"
           ]
         },
         "PlaceTipo": {
