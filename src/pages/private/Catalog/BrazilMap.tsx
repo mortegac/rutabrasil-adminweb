@@ -142,7 +142,7 @@ export default function BrazilMap({ destinations, selectedId, onSelect }: Brazil
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Mapa */}
-      <div style={{ background: "white", borderRadius: 12, border: "1px solid #F2E5C8", padding: 16, width: "100%", boxSizing: "border-box" }}>
+      <div style={{ background: "#e8f3f8", borderRadius: 12, border: "1px solid #F2E5C8", padding: 16, width: "100%", boxSizing: "border-box" }}>
         <svg viewBox="0 0 560 580" style={{ width: "100%", maxWidth: 480, height: "auto", display: "block", margin: "0 auto" }} role="img" aria-label="Mapa de Brasil con las zonas del catálogo">
           {/* Mar de fondo */}
           <rect x="0" y="0" width="560" height="580" fill="#e8f3f8" rx="8" />
