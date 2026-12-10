@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { Destination } from "../../../types/schema";
 
 // Mapa simplificado de Brasil: 5 macroregiones proyectadas con
@@ -34,6 +35,15 @@ const REGIONS: Record<string, { color: string; label: string; labelAt: Pt; pts: 
 
 const REGION_ORDER = ["NORTE", "NORDESTE", "CENTRO_OESTE", "SUDESTE", "SUL"];
 
+// Resumen de ciudades y atractivos principales por zona
+const REGION_RESUMEN: Record<string, string> = {
+  NORTE: "Amazonía: Manaos, Alter do Chão, selva y ríos amazónicos.",
+  NORDESTE: "Playas y cultura: Salvador, Recife, Fortaleza, Maragogi, Jericoacoara, Porto de Galinhas y los Lençóis Maranhenses.",
+  CENTRO_OESTE: "Naturaleza y fauna: Pantanal Norte y Sur, Bonito y la Chapada dos Veadeiros.",
+  SUDESTE: "Ciudades e historia: Río de Janeiro, São Paulo, Búzios, Paraty, Ilha Grande y Ouro Preto.",
+  SUL: "Sur templado: Florianópolis, Balneário Camboriú, Gramado y las Cataratas de Foz do Iguaçu.",
+};
+
 const poly = (pts: Pt[]) => pts.map(([lo, la]) => `${X(lo).toFixed(1)},${Y(la).toFixed(1)}`).join(" ");
 
 interface BrazilMapProps {
@@ -42,16 +52,53 @@ interface BrazilMapProps {
   onSelect?: (id: string) => void;
 }
 
+const R = 7.5;          // radio del marcador
+const MIN_DIST = R * 2 + 2; // separación mínima entre centros
+
 export default function BrazilMap({ destinations, selectedId, onSelect }: BrazilMapProps) {
   const withCoords = destinations
     .filter((d) => d.lat != null && d.lon != null)
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
   const missing = destinations.filter((d) => d.lat == null || d.lon == null);
 
+  // Posiciones sin solapamiento: relajación iterativa que separa pares
+  // más cercanos que MIN_DIST; cada marcador conserva una línea guía a
+  // su ubicación geográfica real.
+  const positions = useMemo(() => {
+    const pos = withCoords.map((d) => ({
+      x: X(d.lon as number), y: Y(d.lat as number),
+      ox: X(d.lon as number), oy: Y(d.lat as number),
+    }));
+    for (let iter = 0; iter < 60; iter++) {
+      let moved = false;
+      for (let i = 0; i < pos.length; i++) {
+        for (let j = i + 1; j < pos.length; j++) {
+          const dx = pos[j].x - pos[i].x;
+          const dy = pos[j].y - pos[i].y;
+          const dist = Math.hypot(dx, dy) || 0.01;
+          if (dist < MIN_DIST) {
+            const push = (MIN_DIST - dist) / 2;
+            const ux = dx / dist, uy = dy / dist;
+            pos[i].x -= ux * push; pos[i].y -= uy * push;
+            pos[j].x += ux * push; pos[j].y += uy * push;
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+    // mantener dentro del lienzo
+    for (const p of pos) {
+      p.x = Math.min(552, Math.max(8, p.x));
+      p.y = Math.min(572, Math.max(8, p.y));
+    }
+    return pos;
+  }, [withCoords.map((d) => d.id).join()]);
+
   return (
-    <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Mapa */}
-      <div style={{ background: "white", borderRadius: 12, border: "1px solid #F2E5C8", padding: 16, flex: "0 1 580px" }}>
+      <div style={{ background: "white", borderRadius: 12, border: "1px solid #F2E5C8", padding: 16, width: "100%", boxSizing: "border-box" }}>
         <svg viewBox="0 0 560 580" style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label="Mapa de Brasil con las zonas del catálogo">
           {REGION_ORDER.map((k) => {
             const r = REGIONS[k];
@@ -64,8 +111,16 @@ export default function BrazilMap({ destinations, selectedId, onSelect }: Brazil
               </g>
             );
           })}
+          {/* líneas guía hacia la ubicación real cuando el marcador fue desplazado */}
+          {withCoords.map((d, i) => {
+            const p = positions[i];
+            if (!p || Math.hypot(p.x - p.ox, p.y - p.oy) < 4) return null;
+            return <line key={`l-${d.id}`} x1={p.ox} y1={p.oy} x2={p.x} y2={p.y} stroke="#064E3B" strokeWidth={0.8} strokeOpacity={0.4} />;
+          })}
           {withCoords.map((d, i) => {
             const sel = d.id === selectedId;
+            const p = positions[i];
+            if (!p) return null;
             return (
               <g
                 key={d.id}
@@ -73,8 +128,8 @@ export default function BrazilMap({ destinations, selectedId, onSelect }: Brazil
                 style={{ cursor: onSelect ? "pointer" : "default" }}
               >
                 <title>{d.nombre}</title>
-                <circle cx={X(d.lon as number)} cy={Y(d.lat as number)} r={sel ? 9 : 6.5} fill={sel ? "#FFC928" : "#064E3B"} stroke="white" strokeWidth={1.5} />
-                <text x={X(d.lon as number)} y={Y(d.lat as number) + 3} textAnchor="middle" fontSize={7.5} fontWeight={700} fill={sel ? "#064E3B" : "white"} style={{ pointerEvents: "none" }}>
+                <circle cx={p.x} cy={p.y} r={sel ? 9 : R} fill={sel ? "#FFC928" : "#064E3B"} stroke="white" strokeWidth={1.5} />
+                <text x={p.x} y={p.y + 3} textAnchor="middle" fontSize={8} fontWeight={700} fill={sel ? "#064E3B" : "white"} style={{ pointerEvents: "none" }}>
                   {i + 1}
                 </text>
               </g>
@@ -83,21 +138,28 @@ export default function BrazilMap({ destinations, selectedId, onSelect }: Brazil
         </svg>
       </div>
 
-      {/* Leyenda numerada por región */}
-      <div style={{ flex: "1 1 300px", minWidth: 280 }}>
+      {/* Leyenda: una card por zona con resumen y detalle de números */}
+      <div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "#064E3B", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 12 }}>
+          Referencia de números
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 14 }}>
         {REGION_ORDER.map((k) => {
           const r = REGIONS[k];
           const dests = withCoords.filter((d) => d.macroregion === k);
           if (!dests.length) return null;
           return (
-            <div key={k} style={{ marginBottom: 14 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+            <div key={k} style={{ background: "white", borderRadius: 12, border: "1px solid #F2E5C8", borderTop: `4px solid ${r.color}`, padding: "14px 16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <span style={{ width: 14, height: 14, borderRadius: 4, background: r.color, border: "1px solid rgba(6,78,59,.35)" }} />
-                <span style={{ fontSize: 12, fontWeight: 700, color: "#064E3B", textTransform: "uppercase", letterSpacing: ".05em" }}>
-                  {r.label} · {dests.length}
+                <span style={{ fontSize: 13, fontWeight: 800, color: "#064E3B", textTransform: "uppercase", letterSpacing: ".05em" }}>
+                  Zona {r.label} · {dests.length}
                 </span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px 14px" }}>
+              <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "#5a7566", lineHeight: 1.5 }}>
+                {REGION_RESUMEN[k]}
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "2px 10px" }}>
                 {dests.map((d) => (
                   <button
                     key={d.id}
@@ -118,8 +180,9 @@ export default function BrazilMap({ destinations, selectedId, onSelect }: Brazil
             </div>
           );
         })}
+        </div>
         {missing.length > 0 && (
-          <p style={{ fontSize: 12, color: "#b45309", background: "#fef3c7", padding: "8px 10px", borderRadius: 8 }}>
+          <p style={{ fontSize: 12, color: "#b45309", background: "#fef3c7", padding: "8px 10px", borderRadius: 8, marginTop: 12 }}>
             Sin coordenadas (no aparecen en el mapa): {missing.map((d) => d.nombre).join(", ")}
           </p>
         )}
