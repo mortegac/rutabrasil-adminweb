@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
-import type { Activity, ActivityTipo, Place } from "../../../types/schema";
+import type { Activity, ActivityTipo, Place, PriceEntry } from "../../../types/schema";
 import { Plus, Edit2, Trash2, Tags, ArrowLeft } from "lucide-react";
 import SlideOver from "../../../components/ui/SlideOver";
 import SearchBar from "../../../components/ui/SearchBar";
 import { usePermissions } from "../../../hooks/usePermissions";
-import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_ACTIVITY_BADGE } from "./catalogShared";
+import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_ACTIVITY_BADGE, TEMPORADA_BADGE, brl } from "./catalogShared";
 
 // ─── GraphQL ────────────────────────────────────────────────────────────────
 
@@ -22,6 +22,15 @@ const LIST_ACTIVITIES = `
   query ActivitiesByPlace($placeId: ID!) {
     activitiesByPlace(placeId: $placeId, limit: 500) {
       items { id placeId nombre tipo descripcion duracion notas }
+    }
+  }
+`;
+
+// GSI pricesByActivity: consulta indexada por actividad, ordenada por fechaInicio
+const LIST_PRICES = `
+  query PricesByActivity($activityId: ID!) {
+    pricesByActivity(activityId: $activityId, sortDirection: ASC, limit: 100) {
+      items { id activityId fechaInicio fechaFin temporada precioBRL precioReducidoBRL diasGratis descuentos notas }
     }
   }
 `;
@@ -77,6 +86,26 @@ function toForm(a: Activity): ActForm {
 export default function ActivitiesPage() {
   const { placeId = "" } = useParams();
   const navigate = useNavigate();
+  // Drawer de detalle de precios (patrón detail-slideover de FLEVE)
+  const [priceDetail, setPriceDetail] = useState<Activity | null>(null);
+  const [prices, setPrices] = useState<PriceEntry[]>([]);
+  const [pricesLoading, setPricesLoading] = useState(false);
+
+  async function openPrices(a: Activity) {
+    setPriceDetail(a);
+    setPricesLoading(true);
+    setPrices([]);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const res = await (client as any).graphql({ query: LIST_PRICES, variables: { activityId: a.id } });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      setPrices((res as any).data?.pricesByActivity?.items ?? []);
+    } catch {
+      toast.error("Error cargando los precios de la actividad");
+    } finally {
+      setPricesLoading(false);
+    }
+  }
   const { canWrite } = usePermissions();
 
   const [place, setPlace] = useState<(Place & { destino?: { nombre: string } }) | null>(null);
@@ -235,7 +264,7 @@ export default function ActivitiesPage() {
                     <td style={{ padding: "12px 16px" }}>
                       <div style={{ display: "flex", gap: 8 }}>
                         <button
-                          onClick={() => navigate(`/panel/catalogo/actividades/${a.id}/precios`)}
+                          onClick={() => void openPrices(a)}
                           title="Precios por temporada"
                           style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: "#e6f4f3", border: "none", borderRadius: 6, cursor: "pointer", color: "#009D91", fontWeight: 600, fontSize: 12 }}
                         >
@@ -256,6 +285,84 @@ export default function ActivitiesPage() {
           </table>
         </div>
       )}
+
+      {/* Detalle de precios (drawer estilo FLEVE: header con pills, montos y secciones) */}
+      <SlideOver open={!!priceDetail} onClose={() => setPriceDetail(null)} title="Precios por temporada" width={520}>
+        {priceDetail && (() => {
+          const badge = priceDetail.tipo ? TIPO_ACTIVITY_BADGE[priceDetail.tipo] : null;
+          const hoy = new Date().toISOString().slice(0, 10);
+          const rango = (p: PriceEntry) =>
+            `${p.fechaInicio}${p.fechaFin ? ` → ${p.fechaFin}` : " → sin término"}`;
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {/* Header de la actividad */}
+              <div style={{ borderBottom: "1px solid #F2E5C8", paddingBottom: 12 }}>
+                <div style={{ fontWeight: 700, color: "#064E3B", fontSize: 16 }}>{priceDetail.nombre}</div>
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
+                  {badge && <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: badge.bg, color: badge.color }}>{priceDetail.tipo}</span>}
+                  {priceDetail.duracion && <span style={{ fontSize: 12, color: "#5a7566" }}>⏱ {priceDetail.duracion}</span>}
+                </div>
+              </div>
+
+              {pricesLoading ? (
+                <div style={{ textAlign: "center", padding: 32, color: "#5a7566" }}>Cargando precios…</div>
+              ) : prices.length === 0 ? (
+                <div style={{ textAlign: "center", padding: 32, color: "#5a7566" }}>
+                  Esta actividad todavía no tiene precios registrados.
+                </div>
+              ) : prices.map((p) => {
+                const tb = p.temporada ? TEMPORADA_BADGE[p.temporada] : null;
+                const vencido = !!p.fechaFin && p.fechaFin < hoy;
+                return (
+                  <div key={p.id} style={{ border: "1px solid #F2E5C8", borderRadius: 12, padding: 16, background: "#fffdf8" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                      <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        {tb && <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: tb.bg, color: tb.color }}>{p.temporada}</span>}
+                        <span style={{ fontSize: 12, color: "#5a7566", fontFamily: "monospace" }}>{rango(p)}</span>
+                      </span>
+                      <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: vencido ? "#fee2e2" : "#dcfce7", color: vencido ? "#dc2626" : "#15803d" }}>
+                        {vencido ? "Vencido" : "Vigente"}
+                      </span>
+                    </div>
+                    {/* Bloque de monto */}
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "4px 0 10px" }}>
+                      <span style={{ fontSize: 26, fontWeight: 750, color: "#064E3B", letterSpacing: -0.5 }}>
+                        {p.precioBRL === 0 ? "GRATIS" : brl(p.precioBRL)}
+                      </span>
+                      {p.precioReducidoBRL != null && p.precioReducidoBRL > 0 && (
+                        <span style={{ fontSize: 13, color: "#5a7566" }}>reducido {brl(p.precioReducidoBRL)}</span>
+                      )}
+                    </div>
+                    {/* Secciones clave-valor */}
+                    {[["Días gratis o rebajados", p.diasGratis], ["Descuentos", p.descuentos], ["Notas", p.notas]]
+                      .filter(([, v]) => v && v !== "ninguno")
+                      .map(([k, v]) => (
+                        <div key={k as string} style={{ borderTop: "1px solid #F2E5C8", padding: "7px 0 0", marginTop: 7 }}>
+                          <div style={{ fontSize: 11, color: "#71837a", textTransform: "uppercase", letterSpacing: 0.5 }}>{k}</div>
+                          <div style={{ fontSize: 13, color: "#18372e", marginTop: 2 }}>{v}</div>
+                        </div>
+                      ))}
+                  </div>
+                );
+              })}
+
+              {/* Footer de acciones */}
+              <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
+                <button onClick={() => setPriceDetail(null)}
+                  style={{ flex: 1, padding: "10px 18px", background: "white", color: "#064E3B", border: "1px solid #e8e4da", borderRadius: 8, cursor: "pointer", fontWeight: 600 }}>
+                  Cerrar
+                </button>
+                {canWrite && (
+                  <button onClick={() => navigate(`/panel/catalogo/actividades/${priceDetail.id}/precios`)}
+                    style={{ flex: 1, padding: "10px 18px", background: "#064E3B", color: "white", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>
+                    Gestionar precios
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+      </SlideOver>
 
       <SlideOver open={slideOpen} onClose={handleClose} title={isEdit ? "Editar actividad" : "Nueva actividad"} width={540}>
         <div>
