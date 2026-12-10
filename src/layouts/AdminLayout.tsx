@@ -7,6 +7,7 @@ import { PATHS } from "../router/paths";
 import {
   LayoutDashboard, MapPin, Route, Building2, LogOut,
   Menu, X, ChevronRight, Bell, BookOpen, Landmark,
+  Users, Contact, Plane,
 } from "lucide-react";
 import { usePermissions } from "../hooks/usePermissions";
 import RatesTicker from "../components/ui/RatesTicker";
@@ -28,15 +29,21 @@ const NAV: NavItem[] = [
   { to: PATHS.LOGISTICA,     label: "Logística",      icon: BookOpen,        group: "Contenido" },
   { to: PATHS.CATALOGO,      label: "Catálogo",       icon: Landmark,        group: "Contenido", perm: "menu.catalogo" },
   { to: PATHS.ORGANIZATIONS, label: "Organizaciones", icon: Building2,       group: "Configuración" },
+  { to: PATHS.ADMIN_USUARIOS, label: "Usuarios",      icon: Users,           group: "Administración", perm: "admin.usuarios" },
+  { to: PATHS.ADMIN_CLIENTES, label: "Clientes",      icon: Contact,         group: "Administración", perm: "admin.clientes" },
+  { to: PATHS.ADMIN_VIAJES,   label: "Viajes",        icon: Plane,           group: "Administración", perm: "admin.viajes" },
 ];
 
-const GROUPS = ["Principal", "Contenido", "Configuración"];
+const GROUPS = ["Principal", "Contenido", "Administración", "Configuración"];
 
 function getPageTitle(pathname: string): string {
   if (pathname.startsWith(PATHS.DESTINATIONS)) return "Destinos";
   if (pathname.startsWith(PATHS.RUTAS)) return "Rutas";
   if (pathname.startsWith(PATHS.LOGISTICA)) return "Logística";
   if (pathname.startsWith(PATHS.CATALOGO)) return "Catálogo turístico";
+  if (pathname.startsWith(PATHS.ADMIN_USUARIOS)) return "Usuarios";
+  if (pathname.startsWith(PATHS.ADMIN_CLIENTES)) return "Clientes";
+  if (pathname.startsWith(PATHS.ADMIN_VIAJES)) return "Viajes del planner";
   if (pathname.startsWith(PATHS.ORGANIZATIONS)) return "Organizaciones";
   return "Dashboard";
 }

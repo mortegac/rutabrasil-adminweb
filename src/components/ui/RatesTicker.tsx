@@ -91,10 +91,11 @@ export default function RatesTicker() {
       <button aria-label="Anterior" onClick={() => canPrev && setStart(start - 1)} style={arrowStyle(canPrev)}>
         <ChevronLeft size={14} />
       </button>
-      <div style={{ display: "flex", gap: 8, overflow: "hidden" }}>
+      {/* ancho fijo: VISIBLE chips de 168px + gaps — sin saltos al navegar */}
+      <div style={{ display: "flex", gap: 8, width: VISIBLE * 168 + (VISIBLE - 1) * 8, flexShrink: 0 }}>
         {visible.map((r) => (
           <div key={r.moneda} title={`${r.nombreMoneda ?? r.moneda} · ${r.pais ?? ""}`}
-            style={{ background: "#fffdf8", border: "1px solid #F2E5C8", borderRadius: 8, padding: "5px 12px", fontSize: 12, whiteSpace: "nowrap" }}>
+            style={{ width: 168, boxSizing: "border-box", background: "#fffdf8", border: "1px solid #F2E5C8", borderRadius: 8, padding: "5px 10px", fontSize: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             <b style={{ color: "#064E3B" }}>{fmt(r.valorPorBRL)} {r.moneda}</b>
             <span style={{ color: "#5a7566" }}> · {r.pais ?? r.moneda}</span>
           </div>

@@ -29,6 +29,9 @@ const ActivitiesPage = lazy(
   () => import("@/pages/private/Catalog/ActivitiesPage")
 );
 const PricesPage = lazy(() => import("@/pages/private/Catalog/PricesPage"));
+const UsersPage = lazy(() => import("@/pages/private/Admin/UsersPage"));
+const ClientsPage = lazy(() => import("@/pages/private/Admin/ClientsPage"));
+const TripsPage = lazy(() => import("@/pages/private/Admin/TripsPage"));
 
 const Fallback = () => (
   <div className="flex items-center justify-center h-full">
@@ -171,6 +174,30 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Fallback />}>
                 <PricesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "admin/usuarios",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <UsersPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "admin/clientes",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <ClientsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "admin/viajes",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <TripsPage />
               </Suspense>
             ),
           },
