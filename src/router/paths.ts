@@ -19,4 +19,6 @@ export const PATHS = {
   ADMIN_USUARIOS: "/panel/admin/usuarios",
   ADMIN_CLIENTES: "/panel/admin/clientes",
   ADMIN_VIAJES: "/panel/admin/viajes",
+  ADMIN_FUENTES: "/panel/admin/fuentes",
+  ROADMAP: "/panel/roadmap",
 } as const;

@@ -7,8 +7,7 @@ import { PATHS } from "../router/paths";
 import {
   LayoutDashboard, MapPin, Route, Building2, LogOut,
   Menu, X, ChevronRight, Bell, BookOpen, Landmark,
-  Users, Contact, Plane,
-} from "lucide-react";
+  Users, Contact, Plane, Database, Rocket } from "lucide-react";
 import { usePermissions } from "../hooks/usePermissions";
 import RatesTicker from "../components/ui/RatesTicker";
 
@@ -32,6 +31,8 @@ const NAV: NavItem[] = [
   { to: PATHS.ADMIN_USUARIOS, label: "Usuarios",      icon: Users,           group: "Administración", perm: "admin.usuarios" },
   { to: PATHS.ADMIN_CLIENTES, label: "Clientes",      icon: Contact,         group: "Administración", perm: "admin.clientes" },
   { to: PATHS.ADMIN_VIAJES,   label: "Viajes",        icon: Plane,           group: "Administración", perm: "admin.viajes" },
+  { to: PATHS.ADMIN_FUENTES,  label: "Fuentes",       icon: Database,        group: "Administración", perm: "admin.fuentes" },
+  { to: PATHS.ROADMAP,        label: "Roadmap",       icon: Rocket,          group: "Principal", perm: "menu.roadmap" },
 ];
 
 const GROUPS = ["Principal", "Contenido", "Administración", "Configuración"];
