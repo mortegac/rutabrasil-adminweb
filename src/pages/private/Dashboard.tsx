@@ -51,6 +51,10 @@ const thS: React.CSSProperties = { textAlign: "left", padding: "11px 10px", bord
 const tdS: React.CSSProperties = { textAlign: "left", padding: "11px 10px", borderBottom: "1px solid #edf1ee", fontSize: 13 };
 const TIPO_COLORS: Record<string, string> = { PLAYA: "#dff4f1", SECTOR: "#f2e5c8", MUSEO: "#eee5ff", ATRACCION: "#ffc928", PARQUE: "#dcf8e6" };
 
+// Bandera emoji desde el código ISO del país (misma técnica que el sitio público)
+const flagOf = (iso: string) => String.fromCodePoint(...[...iso].map((c) => 127397 + c.charCodeAt(0)));
+const PAIS_MONEDA: Record<string, string> = { CLP: "CL", ARS: "AR", USD: "US", UYU: "UY", PEN: "PE", COP: "CO", BOB: "BO", PYG: "PY", MXN: "MX", EUR: "EU", GBP: "GB" };
+
 function Metric({ label, value, desc }: { label: string; value: string; desc: string }) {
   return (
     <div style={cardS}>
@@ -373,7 +377,9 @@ export default function Dashboard() {
                 const horas = (Date.now() - new Date(r.fechaActualizacion).getTime()) / 36e5;
                 return (
                   <tr key={r.moneda}>
-                    <td style={tdS}>BRL/{r.moneda}</td>
+                    <td style={tdS}>
+                      <span style={{ marginRight: 6 }}>{flagOf(PAIS_MONEDA[r.moneda] ?? "UN")}</span>BRL/{r.moneda}
+                    </td>
                     <td style={tdS}>{r.valorPorBRL >= 10 ? r.valorPorBRL.toFixed(1) : r.valorPorBRL.toFixed(3)}</td>
                     <td style={tdS}>{fechaHora(r.fechaActualizacion)}</td>
                     <td style={tdS}>
