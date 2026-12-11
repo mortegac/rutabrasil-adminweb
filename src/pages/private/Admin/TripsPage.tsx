@@ -1,25 +1,28 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
 import { Trash2, Eye } from "lucide-react";
 import SlideOver from "../../../components/ui/SlideOver";
-import SearchBar from "../../../components/ui/SearchBar";
+import DateRangeFilters from "../../../components/ui/DateRangeFilters";
+import FilterField from "../../../components/ui/FilterField";
+import StatCards from "../../../components/ui/StatCards";
+import DayGroupedTable from "../../../components/ui/DayGroupedTable";
+import { filterControlStyle, filterSelectStyle } from "../../../components/ui/filterStyles";
+import { useDateRange } from "../../../hooks/useDateRange";
+import { useTripsInRange } from "../../../hooks/useTripsInRange";
+import { countBy, topLine } from "../../../lib/dateRange";
 import { usePermissions } from "../../../hooks/usePermissions";
-import { selectStyle, brl } from "../Catalog/catalogShared";
+import { brl } from "../Catalog/catalogShared";
 
 // Viajes creados en el planner público (modelo PlannerTrip).
 
-const LIST_TRIPS = `
-  query AdminTrips {
-    listPlannerTrips(limit: 1000) {
-      items {
-        id createdAt nombre email paisOrigen destino dias adultos ninos
-        ritmo nivelPresupuesto presupuestoTotalBRL interesesJson
-        monedaCliente valorRealMoneda fechaTasa itinerarioJson source
-      }
-    }
-  }
+// Campos pedidos al GSI tripsBySource (rango de createdAt, ver useTripsInRange).
+const TRIP_FIELDS = `
+  id createdAt nombre email paisOrigen destino dias adultos ninos
+  ritmo nivelPresupuesto presupuestoTotalBRL interesesJson
+  monedaCliente valorRealMoneda fechaTasa itinerarioJson source
 `;
+const LOAD_ERROR = "Error cargando viajes";
 
 const DELETE_TRIP = `
   mutation DeletePlannerTrip($input: DeletePlannerTripInput!) {
@@ -56,29 +59,11 @@ interface DiaItinerario {
 
 export default function TripsPage() {
   const { isAdmin } = usePermissions();
-  const [items, setItems] = useState<Trip[]>([]);
-  const [loading, setLoading] = useState(true);
+  const dates = useDateRange();
+  const { items, setItems, loading } = useTripsInRange<Trip>(TRIP_FIELDS, dates.range, LOAD_ERROR);
   const [search, setSearch] = useState("");
   const [filterDestino, setFilterDestino] = useState("");
   const [detail, setDetail] = useState<Trip | null>(null);
-
-  async function load() {
-    setLoading(true);
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const res = await (client as any).graphql({ query: LIST_TRIPS });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const list: Trip[] = (res as any).data?.listPlannerTrips?.items ?? [];
-      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      setItems(list);
-    } catch {
-      toast.error("Error cargando viajes");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { void load(); }, []);
 
   async function handleDelete(id: string) {
     if (!confirm("¿Eliminar este viaje del registro?")) return;
@@ -92,13 +77,26 @@ export default function TripsPage() {
     }
   }
 
-  const destinos = [...new Set(items.map((t) => t.destino))].sort();
-  const filtered = items.filter((t) => {
+  const destinos = useMemo(() => [...new Set(items.map((t) => t.destino))].sort(), [items]);
+  const filtered = useMemo(() => items.filter((t) => {
     const q = search.toLowerCase();
     const matchQ = !q || (t.email ?? "").toLowerCase().includes(q) || (t.nombre ?? "").toLowerCase().includes(q) || (t.paisOrigen ?? "").toLowerCase().includes(q);
     const matchD = !filterDestino || t.destino === filterDestino;
     return matchQ && matchD;
-  });
+  }), [items, search, filterDestino]);
+
+  const stats = useMemo(() => {
+    const origenes = countBy(filtered, (t) => t.paisOrigen);
+    const dests = countBy(filtered, (t) => t.destino);
+    const personas = filtered.reduce((sum, t) => sum + (t.adultos ?? 0) + (t.ninos ?? 0), 0);
+    const promedio = filtered.length ? personas / filtered.length : 0;
+    return [
+      { label: "Itinerarios creados", value: filtered.length, detail: `${dates.desde} → ${dates.hasta}` },
+      { label: "Por país de origen", value: origenes.length, detail: topLine(origenes) },
+      { label: "Por destino", value: dests.length, detail: topLine(dests) },
+      { label: "Personas", value: personas, detail: `${promedio.toFixed(1)} personas por itinerario en promedio` },
+    ];
+  }, [filtered, dates.desde, dates.hasta]);
 
   const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-CL", { day: "2-digit", month: "short", year: "numeric" });
 
@@ -115,62 +113,62 @@ export default function TripsPage() {
     <div>
       <div style={{ marginBottom: 24 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#064E3B" }}>Viajes del planner</h1>
-        <p style={{ margin: "4px 0 0", color: "#5a7566", fontSize: 14 }}>{items.length} viajes creados en el planner público</p>
+        <p style={{ margin: "4px 0 0", color: "#5a7566", fontSize: 14 }}>Itinerarios creados en el planner público</p>
       </div>
 
-      <SearchBar value={search} onChange={setSearch} placeholder="Buscar por cliente, email o país...">
-        <select value={filterDestino} onChange={(e) => setFilterDestino(e.target.value)} style={selectStyle}>
-          <option value="">Todos los destinos</option>
-          {destinos.map((d) => <option key={d} value={d}>{d}</option>)}
-        </select>
-      </SearchBar>
+      <DateRangeFilters range={dates}>
+        <FilterField label="Buscar" htmlFor="filtro-buscar" grow>
+          <input id="filtro-buscar" type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cliente, email o país..." style={{ ...filterControlStyle, width: "100%" }} />
+        </FilterField>
+        <FilterField label="Destino" htmlFor="filtro-destino">
+          <select id="filtro-destino" value={filterDestino} onChange={(e) => setFilterDestino(e.target.value)} style={filterSelectStyle}>
+            <option value="">Todos los destinos</option>
+            {destinos.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </FilterField>
+      </DateRangeFilters>
 
-      {loading ? (
-        <div style={{ textAlign: "center", padding: 48, color: "#5a7566" }}>Cargando...</div>
-      ) : (
-        <div style={{ background: "white", borderRadius: 12, border: "1px solid #F2E5C8", overflow: "hidden" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: "#F2E5C8" }}>
-                {["Fecha", "Cliente", "Origen", "Destino", "Días", "Grupo", "Total BRL", "Tasa cliente", "Acciones"].map((h) => (
-                  <th key={h} style={{ padding: "12px 14px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#064E3B", textTransform: "uppercase", letterSpacing: "0.05em" }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={9} style={{ padding: 32, textAlign: "center", color: "#5a7566" }}>Sin viajes registrados</td></tr>
-              ) : filtered.map((t, i) => (
-                <tr key={t.id} style={{ borderTop: "1px solid #F2E5C8", background: i % 2 === 0 ? "white" : "#fffdf8" }}>
-                  <td style={{ padding: "11px 14px", color: "#5a7566", fontSize: 13, whiteSpace: "nowrap" }}>{fecha(t.createdAt)}</td>
-                  <td style={{ padding: "11px 14px" }}>
-                    <div style={{ fontWeight: 600, color: "#064E3B", fontSize: 14 }}>{t.nombre || "Anónimo"}</div>
-                    <div style={{ fontSize: 12, color: "#5a7566" }}>{t.email || "—"}</div>
-                  </td>
-                  <td style={{ padding: "11px 14px", color: "#5a7566", fontSize: 14 }}>{t.paisOrigen ?? "—"}</td>
-                  <td style={{ padding: "11px 14px", fontWeight: 600, color: "#064E3B", fontSize: 14 }}>{t.destino}</td>
-                  <td style={{ padding: "11px 14px", textAlign: "center", color: "#18372e" }}>{t.dias}</td>
-                  <td style={{ padding: "11px 14px", color: "#5a7566", fontSize: 14, whiteSpace: "nowrap" }}>
-                    {(t.adultos ?? 0)}A{t.ninos ? ` + ${t.ninos}N` : ""}
-                  </td>
-                  <td style={{ padding: "11px 14px", fontWeight: 700, color: "#064E3B", whiteSpace: "nowrap" }}>{brl(t.presupuestoTotalBRL)}</td>
-                  <td style={{ padding: "11px 14px", color: "#5a7566", fontSize: 13, whiteSpace: "nowrap" }}>
-                    {t.monedaCliente && t.valorRealMoneda ? `1 BRL = ${t.valorRealMoneda >= 10 ? t.valorRealMoneda.toFixed(1) : t.valorRealMoneda.toFixed(2)} ${t.monedaCliente}` : "—"}
-                  </td>
-                  <td style={{ padding: "11px 14px" }}>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button onClick={() => setDetail(t)} style={{ padding: "6px 10px", background: "#e6f4f3", border: "none", borderRadius: 6, cursor: "pointer", color: "#009D91" }}><Eye size={14} /></button>
-                      {isAdmin && (
-                        <button onClick={() => void handleDelete(t.id)} style={{ padding: "6px 10px", background: "#fee2e2", border: "none", borderRadius: 6, cursor: "pointer", color: "#dc2626" }}><Trash2 size={14} /></button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <StatCards cards={stats} />
+
+      <DayGroupedTable
+        title="Itinerarios"
+        subtitle="Del más reciente al más antiguo, agrupados por día de creación"
+        columns={["Fecha", "Cliente", "Origen", "Destino", "Días", "Grupo", "Total BRL", "Tasa cliente", "Acciones"]}
+        rows={filtered}
+        getKey={(t) => t.id}
+        getDate={(t) => t.createdAt}
+        noun={{ singular: "itinerario", plural: "itinerarios" }}
+        loading={loading}
+        emptyMessage={dates.error ? "Corrige el rango de fechas para ver los itinerarios." : "No hay itinerarios registrados en el rango de fechas seleccionado."}
+        renderCells={(t) => (
+          <>
+            <td style={{ padding: "11px 16px", color: "#5a7566", fontSize: 13, whiteSpace: "nowrap" }}>{fecha(t.createdAt)}</td>
+            <td style={{ padding: "11px 16px" }}>
+              <div style={{ fontWeight: 600, color: "#064E3B", fontSize: 14 }}>{t.nombre || "Anónimo"}</div>
+              <div style={{ fontSize: 12, color: "#5a7566" }}>{t.email || "—"}</div>
+            </td>
+            <td style={{ padding: "11px 16px", color: "#5a7566", fontSize: 14 }}>{t.paisOrigen ?? "—"}</td>
+            <td style={{ padding: "11px 16px", fontWeight: 600, color: "#064E3B", fontSize: 14 }}>{t.destino}</td>
+            <td style={{ padding: "11px 16px", textAlign: "center", color: "#18372e" }}>{t.dias}</td>
+            <td style={{ padding: "11px 16px", color: "#5a7566", fontSize: 14, whiteSpace: "nowrap" }}>
+              {(t.adultos ?? 0)}A{t.ninos ? ` + ${t.ninos}N` : ""}
+            </td>
+            <td style={{ padding: "11px 16px", fontWeight: 700, color: "#064E3B", whiteSpace: "nowrap" }}>{brl(t.presupuestoTotalBRL)}</td>
+            <td style={{ padding: "11px 16px", color: "#5a7566", fontSize: 13, whiteSpace: "nowrap" }}>
+              {t.monedaCliente && t.valorRealMoneda ? `1 BRL = ${t.valorRealMoneda >= 10 ? t.valorRealMoneda.toFixed(1) : t.valorRealMoneda.toFixed(2)} ${t.monedaCliente}` : "—"}
+            </td>
+            <td style={{ padding: "11px 16px" }}>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => setDetail(t)} aria-label="Ver detalle" style={{ padding: "6px 10px", background: "#e6f4f3", border: "none", borderRadius: 6, cursor: "pointer", color: "#009D91" }}><Eye size={14} /></button>
+                {isAdmin && (
+                  <button onClick={() => void handleDelete(t.id)} aria-label="Eliminar" style={{ padding: "6px 10px", background: "#fee2e2", border: "none", borderRadius: 6, cursor: "pointer", color: "#dc2626" }}><Trash2 size={14} /></button>
+                )}
+              </div>
+            </td>
+          </>
+        )}
+      />
 
       {/* Detalle del viaje */}
       <SlideOver open={!!detail} onClose={() => setDetail(null)} title={detail ? `${detail.destino} · ${detail.dias} días` : ""} width={520}>
