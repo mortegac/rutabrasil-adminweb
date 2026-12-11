@@ -1,33 +1,40 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
 import type { Destination } from "../../../types/schema";
-import { TIPO_PLACE_BADGE, TIPO_ACTIVITY_BADGE, brl } from "./catalogShared";
+import { TIPO_PLACE_BADGE, TIPO_ACTIVITY_BADGE, TEMPORADA_BADGE, brl } from "./catalogShared";
+import SlideOver from "../../../components/ui/SlideOver";
 
 // Dashboard de monitoreo del catálogo: agrega en el cliente sobre
-// listas livianas (solo ids/tipos). El detalle por zona usa los GSI
-// (placesByDestino / activitiesByPlace / pricesByActivity).
+// listas livianas. Cada celda de la matriz abre un SlideOver con el detalle.
+// El detalle por zona usa las relaciones place→activity→price ya cargadas.
 
 const Q_ALL = `
   query CatalogStats {
     listDestinations(limit: 300) { items { id nombre macroregion } }
-    listPlaces(limit: 1000) { items { id destinoId tipo } }
-    listActivities(limit: 1000) { items { id placeId tipo } }
-    listPriceEntries(limit: 2000) { items { id activityId temporada precioBRL fechaFin } }
+    listPlaces(limit: 1000) { items { id destinoId tipo nombre zona costoAccesoBRL } }
+    listActivities(limit: 1000) { items { id placeId tipo nombre duracion } }
+    listPriceEntries(limit: 2000) { items { id activityId temporada precioBRL fechaInicio fechaFin } }
   }
 `;
 
-interface Lite { id: string; [k: string]: unknown }
+interface PlaceLite { id: string; destinoId: string; tipo: string; nombre: string; zona?: string | null; costoAccesoBRL?: number | null }
+interface ActLite { id: string; placeId: string; tipo: string; nombre: string; duracion?: string | null }
+interface PriceLite { id: string; activityId: string; temporada?: string | null; precioBRL: number; fechaInicio?: string | null; fechaFin?: string | null }
 
 const PLACE_TIPOS = ["PLAYA", "SECTOR", "MUSEO", "ATRACCION", "PARQUE"];
 const ACT_TIPOS = ["ENTRADA", "TOUR", "AVENTURA", "GASTRONOMIA", "EVENTO"];
 
+type DetailKind = "placeTipo" | "lugares" | "actividades" | "precios";
+interface Detail { dest: Destination; kind: DetailKind; tipo?: string }
+
 export default function StatsTab() {
   const [loading, setLoading] = useState(true);
   const [dests, setDests] = useState<Destination[]>([]);
-  const [places, setPlaces] = useState<Lite[]>([]);
-  const [acts, setActs] = useState<Lite[]>([]);
-  const [prices, setPrices] = useState<Lite[]>([]);
+  const [places, setPlaces] = useState<PlaceLite[]>([]);
+  const [acts, setActs] = useState<ActLite[]>([]);
+  const [prices, setPrices] = useState<PriceLite[]>([]);
+  const [detail, setDetail] = useState<Detail | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -48,25 +55,19 @@ export default function StatsTab() {
     })();
   }, []);
 
+  const agg = useMemo(() => {
+    const placesByDest = new Map<string, PlaceLite[]>();
+    places.forEach((p) => placesByDest.set(p.destinoId, [...(placesByDest.get(p.destinoId) ?? []), p]));
+    const actsByPlace = new Map<string, ActLite[]>();
+    acts.forEach((a) => actsByPlace.set(a.placeId, [...(actsByPlace.get(a.placeId) ?? []), a]));
+    const pricesByAct = new Map<string, PriceLite[]>();
+    prices.forEach((p) => pricesByAct.set(p.activityId, [...(pricesByAct.get(p.activityId) ?? []), p]));
+    return { placesByDest, actsByPlace, pricesByAct };
+  }, [places, acts, prices]);
+
   if (loading) return <div style={{ textAlign: "center", padding: 48, color: "#5a7566" }}>Cargando estadísticas...</div>;
 
-  // ── Agregaciones ──
-  const placesByDest = new Map<string, Lite[]>();
-  places.forEach((p) => {
-    const k = String(p.destinoId);
-    placesByDest.set(k, [...(placesByDest.get(k) ?? []), p]);
-  });
-  const actsByPlace = new Map<string, Lite[]>();
-  acts.forEach((a) => {
-    const k = String(a.placeId);
-    actsByPlace.set(k, [...(actsByPlace.get(k) ?? []), a]);
-  });
-  const pricesByAct = new Map<string, Lite[]>();
-  prices.forEach((p) => {
-    const k = String(p.activityId);
-    pricesByAct.set(k, [...(pricesByAct.get(k) ?? []), p]);
-  });
-
+  const { placesByDest, actsByPlace, pricesByAct } = agg;
   const destsConLugares = dests.filter((d) => (placesByDest.get(d.id) ?? []).length > 0);
   const actsPorTipo = ACT_TIPOS.map((t) => [t, acts.filter((a) => a.tipo === t).length] as const);
   const hoy = new Date().toISOString().slice(0, 10);
@@ -75,8 +76,6 @@ export default function StatsTab() {
   const preciosVencidos = prices.filter((p) => p.fechaFin && String(p.fechaFin) < hoy).length;
   const valores = prices.map((p) => Number(p.precioBRL)).filter((v) => v > 0);
   const precioPromedio = valores.length ? valores.reduce((s, v) => s + v, 0) / valores.length : 0;
-
-  // Calidad de datos
   const lugaresSinActividades = places.filter((p) => !(actsByPlace.get(p.id) ?? []).length);
   const actividadesSinPrecios = acts.filter((a) => !(pricesByAct.get(a.id) ?? []).length);
 
@@ -85,6 +84,104 @@ export default function StatsTab() {
   const cardLabel: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: "#5a7566", textTransform: "uppercase", letterSpacing: ".06em" };
   const th: React.CSSProperties = { padding: "10px 12px", textAlign: "left", fontSize: 11, fontWeight: 700, color: "#064E3B", textTransform: "uppercase", letterSpacing: ".05em" };
   const td: React.CSSProperties = { padding: "9px 12px", fontSize: 13, color: "#18372e" };
+  const clickable: React.CSSProperties = { cursor: "pointer" };
+
+  const open = (dest: Destination, kind: DetailKind, tipo?: string, has?: boolean) => {
+    if (has === false) return;
+    setDetail({ dest, kind, tipo });
+  };
+
+  // ── Contenido del SlideOver ──
+  function renderDetail() {
+    if (!detail) return null;
+    const { dest, kind, tipo } = detail;
+    const ps = placesByDest.get(dest.id) ?? [];
+    const rowStyle: React.CSSProperties = { borderTop: "1px solid #F2E5C8", padding: "10px 0" };
+
+    if (kind === "lugares" || kind === "placeTipo") {
+      const list = kind === "placeTipo" ? ps.filter((p) => p.tipo === tipo) : ps;
+      return (
+        <div style={{ fontSize: 14, color: "#18372e" }}>
+          <p style={{ margin: "0 0 12px", color: "#5a7566" }}>{list.length} {list.length === 1 ? "lugar" : "lugares"}{tipo ? ` de tipo ${tipo}` : ""} en {dest.nombre}.</p>
+          {list.map((p) => {
+            const b = TIPO_PLACE_BADGE[p.tipo];
+            const nA = (actsByPlace.get(p.id) ?? []).length;
+            return (
+              <div key={p.id} style={rowStyle}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                  <b style={{ color: "#064E3B" }}>{p.nombre}</b>
+                  {b && <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: b.bg, color: b.color }}>{p.tipo}</span>}
+                </div>
+                <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3 }}>
+                  {p.zona ?? "Sin zona"} · {nA} actividad{nA === 1 ? "" : "es"} · {(p.costoAccesoBRL ?? 0) === 0 ? "acceso gratuito" : `acceso ${brl(p.costoAccesoBRL ?? 0)}`}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (kind === "actividades") {
+      const list = ps.flatMap((p) => (actsByPlace.get(p.id) ?? []).map((a) => ({ a, p })));
+      return (
+        <div style={{ fontSize: 14, color: "#18372e" }}>
+          <p style={{ margin: "0 0 12px", color: "#5a7566" }}>{list.length} actividades en {dest.nombre}.</p>
+          {list.map(({ a, p }) => {
+            const b = TIPO_ACTIVITY_BADGE[a.tipo];
+            const nP = (pricesByAct.get(a.id) ?? []).length;
+            return (
+              <div key={a.id} style={rowStyle}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                  <b style={{ color: "#064E3B" }}>{a.nombre}</b>
+                  {b && <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: b.bg, color: b.color }}>{a.tipo}</span>}
+                </div>
+                <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3 }}>
+                  {p.nombre}{a.duracion ? ` · ${a.duracion}` : ""} · {nP} precio{nP === 1 ? "" : "s"}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // precios
+    const list = ps
+      .flatMap((p) => actsByPlace.get(p.id) ?? [])
+      .flatMap((a) => (pricesByAct.get(a.id) ?? []).map((pr) => ({ pr, a })));
+    return (
+      <div style={{ fontSize: 14, color: "#18372e" }}>
+        <p style={{ margin: "0 0 12px", color: "#5a7566" }}>{list.length} registros de precio en {dest.nombre}.</p>
+        {list.map(({ pr, a }) => {
+          const tb = pr.temporada ? TEMPORADA_BADGE[pr.temporada] : null;
+          const vencido = !!pr.fechaFin && String(pr.fechaFin) < hoy;
+          return (
+            <div key={pr.id} style={rowStyle}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                <b style={{ color: "#064E3B", fontSize: 13 }}>{a.nombre}</b>
+                <span style={{ fontWeight: 800, color: "#064E3B" }}>{pr.precioBRL === 0 ? "GRATIS" : brl(pr.precioBRL)}</span>
+              </div>
+              <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                {tb && <span style={{ padding: "1px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700, background: tb.bg, color: tb.color }}>{pr.temporada}</span>}
+                <span>{pr.fechaInicio ?? "—"}{pr.fechaFin ? ` → ${pr.fechaFin}` : ""}</span>
+                <span style={{ padding: "1px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700, background: vencido ? "#fee2e2" : "#dcfce7", color: vencido ? "#dc2626" : "#15803d" }}>
+                  {vencido ? "Vencido" : "Vigente"}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const detailTitle = detail
+    ? detail.kind === "placeTipo" ? `${detail.dest.nombre} · ${detail.tipo}`
+      : detail.kind === "lugares" ? `${detail.dest.nombre} · Lugares`
+      : detail.kind === "actividades" ? `${detail.dest.nombre} · Actividades`
+      : `${detail.dest.nombre} · Precios`
+    : "";
 
   return (
     <div>
@@ -119,7 +216,7 @@ export default function StatsTab() {
         })}
       </div>
 
-      {/* Tabla zonas × tipos */}
+      {/* Tabla zonas × tipos (celdas clickeables → SlideOver) */}
       <div style={{ background: "white", borderRadius: 12, border: "1px solid #F2E5C8", overflow: "hidden" }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
@@ -145,14 +242,22 @@ export default function StatsTab() {
                       const n = ps.filter((p) => p.tipo === t).length;
                       const badge = TIPO_PLACE_BADGE[t];
                       return (
-                        <td key={t} style={{ ...td, textAlign: "center" }}>
+                        <td key={t} style={{ ...td, textAlign: "center", ...(n > 0 ? clickable : {}) }}
+                          onClick={() => open(d, "placeTipo", t, n > 0)}
+                          title={n > 0 ? `Ver ${n} ${t} de ${d.nombre}` : undefined}>
                           {n > 0 ? <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 12, fontWeight: 700, background: badge.bg, color: badge.color }}>{n}</span> : <span style={{ color: "#d1cdc2" }}>—</span>}
                         </td>
                       );
                     })}
-                    <td style={{ ...td, textAlign: "center", fontWeight: 700 }}>{ps.length}</td>
-                    <td style={{ ...td, textAlign: "center" }}>{as_.length}</td>
-                    <td style={{ ...td, textAlign: "center" }}>{prs.length}</td>
+                    <td style={{ ...td, textAlign: "center", fontWeight: 700, ...clickable }} onClick={() => open(d, "lugares")} title={`Ver lugares de ${d.nombre}`}>
+                      <span style={{ textDecoration: "underline", textDecorationColor: "#cbd5cc", textUnderlineOffset: 3 }}>{ps.length}</span>
+                    </td>
+                    <td style={{ ...td, textAlign: "center", ...(as_.length ? clickable : {}) }} onClick={() => open(d, "actividades", undefined, as_.length > 0)} title={as_.length ? `Ver actividades de ${d.nombre}` : undefined}>
+                      {as_.length ? <span style={{ textDecoration: "underline", textDecorationColor: "#cbd5cc", textUnderlineOffset: 3 }}>{as_.length}</span> : <span style={{ color: "#d1cdc2" }}>—</span>}
+                    </td>
+                    <td style={{ ...td, textAlign: "center", ...(prs.length ? clickable : {}) }} onClick={() => open(d, "precios", undefined, prs.length > 0)} title={prs.length ? `Ver precios de ${d.nombre}` : undefined}>
+                      {prs.length ? <span style={{ textDecoration: "underline", textDecorationColor: "#cbd5cc", textUnderlineOffset: 3 }}>{prs.length}</span> : <span style={{ color: "#d1cdc2" }}>—</span>}
+                    </td>
                   </tr>
                 );
               })}
@@ -163,8 +268,12 @@ export default function StatsTab() {
         </table>
       </div>
       <p style={{ fontSize: 12, color: "#5a7566", marginTop: 10 }}>
-        {dests.length - destsConLugares.length} zonas sin contenido todavía. Las consultas por zona usan índices GSI (placesByDestino, activitiesByPlace, pricesByActivity).
+        Haz clic en cualquier número de la matriz para ver el detalle. Las consultas por zona usan índices GSI (placesByDestino, activitiesByPlace, pricesByActivity).
       </p>
+
+      <SlideOver open={!!detail} onClose={() => setDetail(null)} title={detailTitle} width={540}>
+        {renderDetail()}
+      </SlideOver>
     </div>
   );
 }
