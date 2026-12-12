@@ -4,6 +4,9 @@ import { client } from "../../../lib/amplify-client";
 import type { Destination } from "../../../types/schema";
 import { TIPO_PLACE_BADGE, TIPO_ACTIVITY_BADGE, TEMPORADA_BADGE, brl } from "./catalogShared";
 import SlideOver from "../../../components/ui/SlideOver";
+import FoodSection from "./food/FoodSection";
+import { useFoodVenues } from "./food/useFoodVenues";
+import { FOOD_TIPOS } from "./food/foodShared";
 
 // Dashboard de monitoreo del catálogo: agrega en el cliente sobre
 // listas livianas. Cada celda de la matriz abre un SlideOver con el detalle.
@@ -35,6 +38,7 @@ export default function StatsTab() {
   const [acts, setActs] = useState<ActLite[]>([]);
   const [prices, setPrices] = useState<PriceLite[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const { venues: foodVenues, loading: foodLoading } = useFoodVenues();
 
   useEffect(() => {
     (async () => {
@@ -192,6 +196,7 @@ export default function StatsTab() {
         <div style={cardStyle}><div style={cardLabel}>Actividades</div><div style={bigNum}>{acts.length}</div><div style={{ fontSize: 12, color: "#5a7566" }}>en {actsByPlace.size} lugares</div></div>
         <div style={cardStyle}><div style={cardLabel}>Registros de precio</div><div style={bigNum}>{prices.length}</div><div style={{ fontSize: 12, color: "#5a7566" }}>{preciosBaja} baja · {preciosAlta} alta</div></div>
         <div style={cardStyle}><div style={cardLabel}>Precio promedio</div><div style={bigNum}>{brl(Math.round(precioPromedio))}</div><div style={{ fontSize: 12, color: "#5a7566" }}>sobre {valores.length} precios &gt; 0</div></div>
+        <div style={cardStyle}><div style={cardLabel}>Restaurantes y bares</div><div style={bigNum}>{foodVenues.length}</div><div style={{ fontSize: 12, color: "#5a7566" }}>{FOOD_TIPOS.filter((t) => foodVenues.some((v) => v.tipo === t)).length} tipos en uso</div></div>
       </div>
 
       {/* Alertas de calidad */}
@@ -270,6 +275,8 @@ export default function StatsTab() {
       <p style={{ fontSize: 12, color: "#5a7566", marginTop: 10 }}>
         Haz clic en cualquier número de la matriz para ver el detalle. Las consultas por zona usan índices GSI (placesByDestino, activitiesByPlace, pricesByActivity).
       </p>
+
+      <FoodSection venues={foodVenues} dests={dests} loading={foodLoading} />
 
       <SlideOver open={!!detail} onClose={() => setDetail(null)} title={detailTitle} width={540}>
         {renderDetail()}
