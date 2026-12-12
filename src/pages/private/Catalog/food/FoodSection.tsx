@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { Destination } from "../../../../types/schema";
 import SlideOver from "../../../../components/ui/SlideOver";
 import { selectStyle, inputStyle } from "../catalogShared";
-import FoodVenueDetail from "./FoodVenueDetail";
+import FoodVenueList from "./FoodVenueList";
 import { FOOD_TIPOS, FOOD_TIPO_BADGE, FOOD_TIPO_LABEL, hasPremios, money, safeUrl, type FoodVenue } from "./foodShared";
 
 const cardStyle: React.CSSProperties = { background: "white", borderRadius: 12, border: "1px solid #F2E5C8", padding: "16px 20px", flex: "1 1 150px", minWidth: 150 };
@@ -28,7 +28,6 @@ export default function FoodSection({ venues, dests, loading }: { venues: FoodVe
   const [sector, setSector] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Open | null>(null);
-  const [selected, setSelected] = useState<FoodVenue | null>(null);
 
   const cityName = (v: FoodVenue) => dests.find((d) => d.id === v.destinoId)?.nombre ?? v.ciudad ?? "Sin ciudad";
 
@@ -70,8 +69,8 @@ export default function FoodSection({ venues, dests, loading }: { venues: FoodVe
   const cenas = filtered.map((v) => v.precioCenaBRL).filter((n): n is number => typeof n === "number");
   const cenaMedia = cenas.length ? cenas.reduce((s, n) => s + n, 0) / cenas.length : null;
 
-  const openList = (title: string, list: FoodVenue[]) => { if (list.length) { setSelected(null); setOpen({ title, venues: list }); } };
-  const close = () => { setOpen(null); setSelected(null); };
+  const openList = (title: string, list: FoodVenue[]) => { if (list.length) setOpen({ title, venues: list }); };
+  const close = () => setOpen(null);
   const dash = <span style={{ color: "#d1cdc2" }}>—</span>;
 
   return (
@@ -143,31 +142,8 @@ export default function FoodSection({ venues, dests, loading }: { venues: FoodVe
         </table>
       </div>
 
-      <SlideOver open={!!open} onClose={close} title={selected ? selected.nombre : open?.title ?? ""} width={540}>
-        {open && (selected ? (
-          <div>
-            <button onClick={() => setSelected(null)} style={{ background: "none", border: "none", padding: 0, marginBottom: 12, cursor: "pointer", color: "#009D91", fontWeight: 700, fontSize: 13, fontFamily: "inherit" }}>← Volver</button>
-            <FoodVenueDetail venue={selected} />
-          </div>
-        ) : (
-          <div style={{ fontSize: 14, color: "#18372e" }}>
-            <p style={{ margin: "0 0 12px", color: "#5a7566" }}>{open.venues.length} {open.venues.length === 1 ? "local" : "locales"}.</p>
-            {open.venues.map((v) => {
-              const b = FOOD_TIPO_BADGE[v.tipo];
-              return (
-                <div key={v.id} onClick={() => setSelected(v)} style={{ borderTop: "1px solid #F2E5C8", padding: "10px 0", cursor: "pointer" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                    <b style={{ color: "#064E3B" }}>{v.nombre}</b>
-                    {b && <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: b.bg, color: b.color }}>{FOOD_TIPO_LABEL[v.tipo]}</span>}
-                  </div>
-                  <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3 }}>
-                    {[v.sector, v.cocina, v.rangoPrecio].filter(Boolean).join(" · ") || "Sin más datos"}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ))}
+      <SlideOver open={!!open} onClose={close} title={open?.title ?? ""} width={540}>
+        {open && <FoodVenueList venues={open.venues} />}
       </SlideOver>
     </div>
   );

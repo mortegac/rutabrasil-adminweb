@@ -5,6 +5,7 @@ import type { Destination } from "../../../types/schema";
 import { TIPO_PLACE_BADGE, TIPO_ACTIVITY_BADGE, TEMPORADA_BADGE, brl } from "./catalogShared";
 import SlideOver from "../../../components/ui/SlideOver";
 import FoodSection from "./food/FoodSection";
+import FoodVenueList from "./food/FoodVenueList";
 import { useFoodVenues } from "./food/useFoodVenues";
 import { FOOD_TIPOS } from "./food/foodShared";
 
@@ -28,7 +29,7 @@ interface PriceLite { id: string; activityId: string; temporada?: string | null;
 const PLACE_TIPOS = ["PLAYA", "SECTOR", "MUSEO", "ATRACCION", "PARQUE"];
 const ACT_TIPOS = ["ENTRADA", "TOUR", "AVENTURA", "GASTRONOMIA", "EVENTO"];
 
-type DetailKind = "placeTipo" | "lugares" | "actividades" | "precios";
+type DetailKind = "placeTipo" | "lugares" | "actividades" | "precios" | "gastronomia";
 interface Detail { dest: Destination; kind: DetailKind; tipo?: string }
 
 export default function StatsTab() {
@@ -38,6 +39,8 @@ export default function StatsTab() {
   const [acts, setActs] = useState<ActLite[]>([]);
   const [prices, setPrices] = useState<PriceLite[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
+  // Categoría de actividad elegida en las etiquetas: filtra la tabla de zonas
+  const [cat, setCat] = useState("");
   const { venues: foodVenues, loading: foodLoading } = useFoodVenues();
 
   useEffect(() => {
@@ -73,6 +76,13 @@ export default function StatsTab() {
 
   const { placesByDest, actsByPlace, pricesByAct } = agg;
   const destsConLugares = dests.filter((d) => (placesByDest.get(d.id) ?? []).length > 0);
+  const venuesOf = (destId: string) => foodVenues.filter((v) => v.destinoId === destId);
+  // Con una categoría elegida, la tabla cuenta solo sus actividades y los lugares que las tienen
+  const actsOf = (placeId: string) => (actsByPlace.get(placeId) ?? []).filter((a) => !cat || a.tipo === cat);
+  const placesOf = (destId: string) => (placesByDest.get(destId) ?? []).filter((p) => !cat || actsOf(p.id).length > 0);
+  const rows = dests
+    .filter((d) => placesOf(d.id).length > 0 || ((!cat || cat === "GASTRONOMIA") && venuesOf(d.id).length > 0))
+    .sort((a, b) => placesOf(b.id).length - placesOf(a.id).length);
   const actsPorTipo = ACT_TIPOS.map((t) => [t, acts.filter((a) => a.tipo === t).length] as const);
   const hoy = new Date().toISOString().slice(0, 10);
   const preciosBaja = prices.filter((p) => p.temporada === "BAJA").length;
@@ -99,8 +109,34 @@ export default function StatsTab() {
   function renderDetail() {
     if (!detail) return null;
     const { dest, kind, tipo } = detail;
-    const ps = placesByDest.get(dest.id) ?? [];
+    const ps = placesOf(dest.id);
     const rowStyle: React.CSSProperties = { borderTop: "1px solid #F2E5C8", padding: "10px 0" };
+
+    if (kind === "gastronomia") {
+      const venues = venuesOf(dest.id);
+      const foodActs = (placesByDest.get(dest.id) ?? []).flatMap((p) =>
+        (actsByPlace.get(p.id) ?? []).filter((a) => a.tipo === "GASTRONOMIA").map((a) => ({ a, p })));
+      const heading: React.CSSProperties = { margin: "0 0 8px", color: "#064E3B", fontSize: 14, fontWeight: 700 };
+      return (
+        <div key={dest.id} style={{ fontSize: 14, color: "#18372e" }}>
+          {venues.length > 0 && (<><h3 style={heading}>Restaurantes, bares y locales ({venues.length})</h3><FoodVenueList venues={venues} /></>)}
+          {foodActs.length > 0 && (<>
+            <h3 style={{ ...heading, marginTop: venues.length ? 24 : 0 }}>Actividades gastronómicas ({foodActs.length})</h3>
+            {foodActs.map(({ a, p }) => {
+              const prs = pricesByAct.get(a.id) ?? [];
+              return (
+                <div key={a.id} style={rowStyle}>
+                  <b style={{ color: "#064E3B" }}>{a.nombre}</b>
+                  <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3 }}>
+                    {p.nombre}{a.duracion ? ` · ${a.duracion}` : ""}{prs.length ? ` · ${prs[0].precioBRL === 0 ? "GRATIS" : brl(prs[0].precioBRL)}` : " · sin precio"}
+                  </div>
+                </div>
+              );
+            })}
+          </>)}
+        </div>
+      );
+    }
 
     if (kind === "lugares" || kind === "placeTipo") {
       const list = kind === "placeTipo" ? ps.filter((p) => p.tipo === tipo) : ps;
@@ -109,7 +145,7 @@ export default function StatsTab() {
           <p style={{ margin: "0 0 12px", color: "#5a7566" }}>{list.length} {list.length === 1 ? "lugar" : "lugares"}{tipo ? ` de tipo ${tipo}` : ""} en {dest.nombre}.</p>
           {list.map((p) => {
             const b = TIPO_PLACE_BADGE[p.tipo];
-            const nA = (actsByPlace.get(p.id) ?? []).length;
+            const nA = actsOf(p.id).length;
             return (
               <div key={p.id} style={rowStyle}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
@@ -127,7 +163,7 @@ export default function StatsTab() {
     }
 
     if (kind === "actividades") {
-      const list = ps.flatMap((p) => (actsByPlace.get(p.id) ?? []).map((a) => ({ a, p })));
+      const list = ps.flatMap((p) => actsOf(p.id).map((a) => ({ a, p })));
       return (
         <div style={{ fontSize: 14, color: "#18372e" }}>
           <p style={{ margin: "0 0 12px", color: "#5a7566" }}>{list.length} actividades en {dest.nombre}.</p>
@@ -152,7 +188,7 @@ export default function StatsTab() {
 
     // precios
     const list = ps
-      .flatMap((p) => actsByPlace.get(p.id) ?? [])
+      .flatMap((p) => actsOf(p.id))
       .flatMap((a) => (pricesByAct.get(a.id) ?? []).map((pr) => ({ pr, a })));
     return (
       <div style={{ fontSize: 14, color: "#18372e" }}>
@@ -184,6 +220,7 @@ export default function StatsTab() {
     ? detail.kind === "placeTipo" ? `${detail.dest.nombre} · ${detail.tipo}`
       : detail.kind === "lugares" ? `${detail.dest.nombre} · Lugares`
       : detail.kind === "actividades" ? `${detail.dest.nombre} · Actividades`
+      : detail.kind === "gastronomia" ? `${detail.dest.nombre} · Gastronomía`
       : `${detail.dest.nombre} · Precios`
     : "";
 
@@ -213,12 +250,15 @@ export default function StatsTab() {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
         {actsPorTipo.map(([t, n]) => {
           const badge = TIPO_ACTIVITY_BADGE[t];
+          const on = cat === t;
           return (
-            <span key={t} style={{ padding: "6px 14px", borderRadius: 20, fontSize: 13, fontWeight: 700, background: badge.bg, color: badge.color }}>
+            <button key={t} type="button" aria-pressed={on} onClick={() => setCat(on ? "" : t)} title={on ? "Quitar filtro" : `Filtrar la tabla por ${t}`}
+              style={{ padding: "6px 14px", borderRadius: 20, fontSize: 13, fontWeight: 700, background: badge.bg, color: badge.color, cursor: "pointer", fontFamily: "inherit", border: `2px solid ${on ? badge.color : "transparent"}`, opacity: cat && !on ? 0.5 : 1 }}>
               {t}: {n}
-            </span>
+            </button>
           );
         })}
+        {cat && <button type="button" onClick={() => setCat("")} style={{ background: "none", border: "none", cursor: "pointer", color: "#009D91", fontWeight: 700, fontSize: 13, fontFamily: "inherit" }}>Quitar filtro</button>}
       </div>
 
       {/* Tabla zonas × tipos (celdas clickeables → SlideOver) */}
@@ -231,14 +271,16 @@ export default function StatsTab() {
               <th style={{ ...th, textAlign: "center" }}>Lugares</th>
               <th style={{ ...th, textAlign: "center" }}>Actividades</th>
               <th style={{ ...th, textAlign: "center" }}>Precios</th>
+              <th style={{ ...th, textAlign: "center" }}>Gastronomía</th>
             </tr>
           </thead>
           <tbody>
-            {destsConLugares
-              .sort((a, b) => (placesByDest.get(b.id)?.length ?? 0) - (placesByDest.get(a.id)?.length ?? 0))
-              .map((d, i) => {
-                const ps = placesByDest.get(d.id) ?? [];
-                const as_ = ps.flatMap((p) => actsByPlace.get(p.id) ?? []);
+            {rows.map((d, i) => {
+                const ps = placesOf(d.id);
+                const as_ = ps.flatMap((p) => actsOf(p.id));
+                const nLocales = venuesOf(d.id).length;
+                const nFoodActs = (placesByDest.get(d.id) ?? []).flatMap((p) => actsByPlace.get(p.id) ?? []).filter((a) => a.tipo === "GASTRONOMIA").length;
+                const nFood = nLocales + nFoodActs;
                 const prs = as_.flatMap((a) => pricesByAct.get(a.id) ?? []);
                 return (
                   <tr key={d.id} style={{ borderTop: "1px solid #F2E5C8", background: i % 2 === 0 ? "white" : "#fffdf8" }}>
@@ -263,11 +305,15 @@ export default function StatsTab() {
                     <td style={{ ...td, textAlign: "center", ...(prs.length ? clickable : {}) }} onClick={() => open(d, "precios", undefined, prs.length > 0)} title={prs.length ? `Ver precios de ${d.nombre}` : undefined}>
                       {prs.length ? <span style={{ textDecoration: "underline", textDecorationColor: "#cbd5cc", textUnderlineOffset: 3 }}>{prs.length}</span> : <span style={{ color: "#d1cdc2" }}>—</span>}
                     </td>
+                    <td style={{ ...td, textAlign: "center", ...(nFood ? clickable : {}) }} onClick={() => open(d, "gastronomia", undefined, nFood > 0)}
+                      title={nFood ? `${nLocales} locales y ${nFoodActs} actividades gastronómicas en ${d.nombre}` : undefined}>
+                      {nFood ? <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 12, fontWeight: 700, background: TIPO_ACTIVITY_BADGE.GASTRONOMIA.bg, color: TIPO_ACTIVITY_BADGE.GASTRONOMIA.color }}>{nFood}</span> : <span style={{ color: "#d1cdc2" }}>—</span>}
+                    </td>
                   </tr>
                 );
               })}
-            {destsConLugares.length === 0 && (
-              <tr><td colSpan={9} style={{ padding: 32, textAlign: "center", color: "#5a7566" }}>Aún no hay lugares cargados en ninguna zona</td></tr>
+            {rows.length === 0 && (
+              <tr><td colSpan={10} style={{ padding: 32, textAlign: "center", color: "#5a7566" }}>{cat ? `Ninguna zona tiene actividades de ${cat}` : "Aún no hay lugares cargados en ninguna zona"}</td></tr>
             )}
           </tbody>
         </table>
