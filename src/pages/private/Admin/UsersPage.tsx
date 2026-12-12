@@ -17,6 +17,7 @@ const LIST_ALL = `
       items { id userId role active organizationId organization { id name } }
     }
     listOrganizations(limit: 200) { items { id name active } }
+    listCognitoUsers { sub email emailVerificado estado habilitado grupos creado }
   }
 `;
 
@@ -59,6 +60,28 @@ interface UOForm {
 
 const emptyForm = (): UOForm => ({ id: "", userId: "", role: "", organizationId: "", active: true });
 
+interface CognitoUser {
+  sub: string;
+  email: string | null;
+  emailVerificado: boolean | null;
+  estado: string | null;
+  habilitado: boolean | null;
+  grupos: string[] | null;
+  creado: string | null;
+}
+
+// Estados de la cuenta en Cognito, en lenguaje claro
+const ACCOUNT_STATUS: Record<string, string> = {
+  CONFIRMED: "Confirmada",
+  FORCE_CHANGE_PASSWORD: "Debe cambiar la contraseña",
+  UNCONFIRMED: "Sin confirmar",
+  RESET_REQUIRED: "Debe restablecer la contraseña",
+};
+
+const thStyle: React.CSSProperties = { padding: "12px 16px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#064E3B", textTransform: "uppercase", letterSpacing: "0.05em" };
+const sectionTitle: React.CSSProperties = { margin: "28px 0 4px", fontSize: 16, fontWeight: 700, color: "#064E3B" };
+const sectionHint: React.CSSProperties = { margin: "0 0 12px", color: "#5a7566", fontSize: 13 };
+
 const ROLE_BADGE: Record<string, { bg: string; color: string }> = {
   ADMIN: { bg: "#064E3B", color: "white" },
   PARTNER: { bg: "#FFC928", color: "#064E3B" },
@@ -69,6 +92,7 @@ export default function UsersPage() {
   const { canWrite } = usePermissions();
   const [items, setItems] = useState<UserOrg[]>([]);
   const [orgs, setOrgs] = useState<Organization[]>([]);
+  const [accounts, setAccounts] = useState<CognitoUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [slideOpen, setSlideOpen] = useState(false);
@@ -85,6 +109,7 @@ export default function UsersPage() {
       const d = (res as any).data;
       setItems((d?.listUserOrganizations?.items ?? []).sort((a: UserOrg, b: UserOrg) => a.userId.localeCompare(b.userId)));
       setOrgs(d?.listOrganizations?.items ?? []);
+      setAccounts(d?.listCognitoUsers ?? []);
     } catch {
       toast.error("Error cargando usuarios");
     } finally {
@@ -141,14 +166,18 @@ export default function UsersPage() {
     }
   }
 
-  const filtered = items.filter((u) => !search || u.userId.toLowerCase().includes(search.toLowerCase()));
+  const q = search.toLowerCase();
+  const filtered = items.filter((u) => !q || u.userId.toLowerCase().includes(q));
+  const filteredAccounts = accounts.filter((a) => !q || (a.email ?? "").toLowerCase().includes(q) || a.sub.toLowerCase().includes(q));
+  // Rol por organización de una cuenta: el registro puede guardar el email o el sub
+  const orgRoleOf = (a: CognitoUser) => items.find((u) => u.userId === a.email || u.userId === a.sub);
 
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#064E3B" }}>Usuarios</h1>
-          <p style={{ margin: "4px 0 0", color: "#5a7566", fontSize: 14 }}>{items.length} usuarios con rol asignado por organización</p>
+          <p style={{ margin: "4px 0 0", color: "#5a7566", fontSize: 14 }}>{accounts.length} cuentas de acceso · {items.length} con rol asignado por organización</p>
         </div>
         {canWrite && (
           <button onClick={() => { setForm(emptyForm()); setSlideOpen(true); }}
@@ -162,7 +191,47 @@ export default function UsersPage() {
 
       {loading ? (
         <div style={{ textAlign: "center", padding: 48, color: "#5a7566" }}>Cargando...</div>
-      ) : (
+      ) : (<>
+        <h2 style={{ ...sectionTitle, marginTop: 20 }}>Cuentas de acceso</h2>
+        <p style={sectionHint}>Usuarios creados en Cognito: pueden iniciar sesión según su grupo.</p>
+        <div style={{ background: "white", borderRadius: 12, border: "1px solid #F2E5C8", overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ background: "#F2E5C8" }}>
+                {["Email", "Grupos", "Cuenta", "Organización", "Creado"].map((h) => <th key={h} style={thStyle}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAccounts.length === 0 ? (
+                <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: "#5a7566" }}>{accounts.length === 0 ? "No hay cuentas en Cognito" : "Ninguna cuenta coincide con la búsqueda"}</td></tr>
+              ) : filteredAccounts.map((a, i) => {
+                const uo = orgRoleOf(a);
+                return (
+                  <tr key={a.sub} style={{ borderTop: "1px solid #F2E5C8", background: i % 2 === 0 ? "white" : "#fffdf8" }}>
+                    <td style={{ padding: "12px 16px", fontWeight: 600, color: "#064E3B" }}>
+                      {a.email ?? a.sub}
+                      {a.emailVerificado === false && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: "#b45309" }}>email sin verificar</span>}
+                    </td>
+                    <td style={{ padding: "12px 16px" }}>
+                      {(a.grupos ?? []).length === 0 ? <span style={{ color: "#b45309", fontSize: 13 }}>Sin grupo</span> : (a.grupos ?? []).map((g) => {
+                        const badge = ROLE_BADGE[g];
+                        return <span key={g} style={{ marginRight: 6, padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600, background: badge?.bg ?? "#eee", color: badge?.color ?? "#333" }}>{g}</span>;
+                      })}
+                    </td>
+                    <td style={{ padding: "12px 16px", fontSize: 14, color: a.habilitado === false ? "#dc2626" : "#5a7566" }}>
+                      {a.habilitado === false ? "Deshabilitada" : (ACCOUNT_STATUS[a.estado ?? ""] ?? a.estado ?? "—")}
+                    </td>
+                    <td style={{ padding: "12px 16px", color: "#5a7566", fontSize: 14 }}>{uo ? `${uo.organization?.name ?? "—"}${uo.role ? ` · ${uo.role}` : ""}` : "Sin asignar"}</td>
+                    <td style={{ padding: "12px 16px", color: "#5a7566", fontSize: 14 }}>{a.creado ? new Date(a.creado).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }) : "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 style={sectionTitle}>Roles por organización</h2>
+        <p style={sectionHint}>Asignación de un usuario a una organización con un rol. Se crea con "Nuevo usuario".</p>
         <div style={{ background: "white", borderRadius: 12, border: "1px solid #F2E5C8", overflow: "hidden" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
@@ -174,7 +243,7 @@ export default function UsersPage() {
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: "#5a7566" }}>Sin usuarios registrados</td></tr>
+                <tr><td colSpan={5} style={{ padding: 32, textAlign: "center", color: "#5a7566" }}>Ningún usuario tiene un rol por organización todavía</td></tr>
               ) : filtered.map((u, i) => {
                 const badge = u.role ? ROLE_BADGE[u.role] : null;
                 return (
@@ -204,7 +273,7 @@ export default function UsersPage() {
             </tbody>
           </table>
         </div>
-      )}
+      </>)}
 
       <SlideOver open={slideOpen} onClose={handleClose} title={isEdit ? "Editar usuario" : "Nuevo usuario"} width={480}>
         <div>

@@ -107,7 +107,7 @@ export default function PlacesPage() {
   const [slideOpen, setSlideOpen] = useState(false);
   const [form, setForm] = useState<PlaceForm>(emptyForm());
   const isEdit = !!form.id;
-  const [tab, setTab] = useState<"catalogo" | "mapa" | "stats">("catalogo");
+  const [tab, setTab] = useState<"catalogo" | "mapa" | "stats">("stats");
 
   const [search, setSearch] = useState("");
   const [filterTipo, setFilterTipo] = useState("");
@@ -240,7 +240,7 @@ export default function PlacesPage() {
 
       {/* Tabs */}
       <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
-        {([["catalogo", "Catálogo de actividades"], ["mapa", "Mapa de zonas"], ["stats", "Dashboard"]] as const).map(([k, label]) => (
+        {([["stats", "Dashboard"], ["catalogo", "Catálogo de actividades"], ["mapa", "Mapa de zonas"]] as const).map(([k, label]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
