@@ -112,31 +112,7 @@ export default function StatsTab() {
     const ps = placesOf(dest.id);
     const rowStyle: React.CSSProperties = { borderTop: "1px solid #F2E5C8", padding: "10px 0" };
 
-    if (kind === "gastronomia") {
-      const venues = venuesOf(dest.id);
-      const foodActs = (placesByDest.get(dest.id) ?? []).flatMap((p) =>
-        (actsByPlace.get(p.id) ?? []).filter((a) => a.tipo === "GASTRONOMIA").map((a) => ({ a, p })));
-      const heading: React.CSSProperties = { margin: "0 0 8px", color: "#064E3B", fontSize: 14, fontWeight: 700 };
-      return (
-        <div key={dest.id} style={{ fontSize: 14, color: "#18372e" }}>
-          {venues.length > 0 && (<><h3 style={heading}>Restaurantes, bares y locales ({venues.length})</h3><FoodVenueList venues={venues} /></>)}
-          {foodActs.length > 0 && (<>
-            <h3 style={{ ...heading, marginTop: venues.length ? 24 : 0 }}>Actividades gastronómicas ({foodActs.length})</h3>
-            {foodActs.map(({ a, p }) => {
-              const prs = pricesByAct.get(a.id) ?? [];
-              return (
-                <div key={a.id} style={rowStyle}>
-                  <b style={{ color: "#064E3B" }}>{a.nombre}</b>
-                  <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3 }}>
-                    {p.nombre}{a.duracion ? ` · ${a.duracion}` : ""}{prs.length ? ` · ${prs[0].precioBRL === 0 ? "GRATIS" : brl(prs[0].precioBRL)}` : " · sin precio"}
-                  </div>
-                </div>
-              );
-            })}
-          </>)}
-        </div>
-      );
-    }
+    if (kind === "gastronomia") return <FoodVenueList key={dest.id} venues={venuesOf(dest.id)} />;
 
     if (kind === "lugares" || kind === "placeTipo") {
       const list = kind === "placeTipo" ? ps.filter((p) => p.tipo === tipo) : ps;
@@ -279,8 +255,6 @@ export default function StatsTab() {
                 const ps = placesOf(d.id);
                 const as_ = ps.flatMap((p) => actsOf(p.id));
                 const nLocales = venuesOf(d.id).length;
-                const nFoodActs = (placesByDest.get(d.id) ?? []).flatMap((p) => actsByPlace.get(p.id) ?? []).filter((a) => a.tipo === "GASTRONOMIA").length;
-                const nFood = nLocales + nFoodActs;
                 const prs = as_.flatMap((a) => pricesByAct.get(a.id) ?? []);
                 return (
                   <tr key={d.id} style={{ borderTop: "1px solid #F2E5C8", background: i % 2 === 0 ? "white" : "#fffdf8" }}>
@@ -305,9 +279,9 @@ export default function StatsTab() {
                     <td style={{ ...td, textAlign: "center", ...(prs.length ? clickable : {}) }} onClick={() => open(d, "precios", undefined, prs.length > 0)} title={prs.length ? `Ver precios de ${d.nombre}` : undefined}>
                       {prs.length ? <span style={{ textDecoration: "underline", textDecorationColor: "#cbd5cc", textUnderlineOffset: 3 }}>{prs.length}</span> : <span style={{ color: "#d1cdc2" }}>—</span>}
                     </td>
-                    <td style={{ ...td, textAlign: "center", ...(nFood ? clickable : {}) }} onClick={() => open(d, "gastronomia", undefined, nFood > 0)}
-                      title={nFood ? `${nLocales} locales y ${nFoodActs} actividades gastronómicas en ${d.nombre}` : undefined}>
-                      {nFood ? <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 12, fontWeight: 700, background: TIPO_ACTIVITY_BADGE.GASTRONOMIA.bg, color: TIPO_ACTIVITY_BADGE.GASTRONOMIA.color }}>{nFood}</span> : <span style={{ color: "#d1cdc2" }}>—</span>}
+                    <td style={{ ...td, textAlign: "center", ...(nLocales ? clickable : {}) }} onClick={() => open(d, "gastronomia", undefined, nLocales > 0)}
+                      title={nLocales ? `Ver ${nLocales} restaurantes y bares de ${d.nombre}` : undefined}>
+                      {nLocales ? <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 12, fontWeight: 700, background: TIPO_ACTIVITY_BADGE.GASTRONOMIA.bg, color: TIPO_ACTIVITY_BADGE.GASTRONOMIA.color }}>{nLocales}</span> : <span style={{ color: "#d1cdc2" }}>—</span>}
                     </td>
                   </tr>
                 );
