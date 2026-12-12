@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Award } from "lucide-react";
+import VenueMap from "./VenueMap";
 import { FOOD_TIPO_BADGE, FOOD_TIPO_LABEL, mapsUrl, money, parseDescuentos, parseObject, parseStrings, safeUrl, type FoodVenue } from "./foodShared";
 
 const label: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: "#064E3B", textTransform: "uppercase", letterSpacing: ".05em", marginBottom: 4 };
@@ -49,6 +50,11 @@ export default function FoodVenueDetail({ venue: v }: { venue: FoodVenue }) {
       </div>
       {v.descripcion && <Field title="Descripción">{v.descripcion}</Field>}
       {v.direccion && <Field title="Dirección">{v.direccion}{maps && <> · <a href={maps} {...ext} style={link}>Ver en mapa ↗</a></>}</Field>}
+      <Field title="Ubicación">
+        {typeof v.lat === "number" && typeof v.lon === "number"
+          ? <VenueMap key={v.id} lat={v.lat} lon={v.lon} nombre={v.nombre} />
+          : <span style={{ color: "#5a7566" }}>Este local aún no tiene coordenadas verificadas{maps ? <>: <a href={maps} {...ext} style={link}>búscalo por su dirección ↗</a></> : "."}</span>}
+      </Field>
       {tels.length > 0 && <Field title="Teléfonos">{tels.map((t, i) => <span key={t}>{i > 0 && " · "}<a href={`tel:${t.replace(/[^\d+]/g, "")}`} style={link}>{t}</a></span>)}</Field>}
       {v.horarios && <Field title="Horarios"><span style={{ whiteSpace: "pre-line" }}>{v.horarios}</span></Field>}
       {(web || redes.length > 0 || reserva || menu) && (
