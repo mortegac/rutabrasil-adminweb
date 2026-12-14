@@ -34,6 +34,7 @@ const ClientsPage = lazy(() => import("@/pages/private/Admin/ClientsPage"));
 const TripsPage = lazy(() => import("@/pages/private/Admin/TripsPage"));
 const AgentsPage = lazy(() => import("@/pages/private/Admin/AgentsPage"));
 const SourcesPage = lazy(() => import("@/pages/private/Admin/SourcesPage"));
+const ProvidersPage = lazy(() => import("@/pages/private/Admin/ProvidersPage"));
 const RoadmapPage = lazy(() => import("@/pages/private/Roadmap/RoadmapPage"));
 
 const Fallback = () => (
@@ -217,6 +218,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Fallback />}>
                 <SourcesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "admin/proveedores",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <ProvidersPage />
               </Suspense>
             ),
           },

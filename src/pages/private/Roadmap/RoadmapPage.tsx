@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
+import { usePermissions } from "../../../hooks/usePermissions";
 
 // Roadmap de la plataforma: funcionalidades implementadas y pendientes,
 // en cards separadas por categoría, producto digital y estado (RoadmapFeature).
@@ -8,12 +9,24 @@ import { client } from "../../../lib/amplify-client";
 const LIST_FEATURES = `
   query ListRoadmap {
     listRoadmapFeatures(limit: 500) {
-      items { id codigo titulo descripcion categoria producto estado fecha orden }
+      items { id codigo titulo descripcion categoria producto estado fecha orden prioridad }
     }
   }
 `;
 
+const SET_PRIORITY = `
+  mutation UpdateRoadmapPriority($input: UpdateRoadmapFeatureInput!) { updateRoadmapFeature(input: $input) { id } }
+`;
+
+const PRIORIDADES = [
+  { key: "ALTA", label: "Alta" },
+  { key: "MEDIA", label: "Media" },
+  { key: "BAJA", label: "Baja" },
+] as const;
+type Prioridad = (typeof PRIORIDADES)[number]["key"];
+
 interface Feature {
+  prioridad?: Prioridad | null;
   id: string; codigo: string; titulo: string; descripcion: string;
   categoria: string; producto: string;
   estado?: "IMPLEMENTADA" | "EN_PROGRESO" | "PENDIENTE" | null;
@@ -40,7 +53,7 @@ const fecha = (iso?: string | null) =>
 const mesDe = (iso: string) =>
   new Date(iso + (iso.length === 10 ? "T12:00:00" : "")).toLocaleDateString("es-CL", { month: "long", year: "numeric" });
 
-function Card({ f }: { f: Feature }) {
+function Card({ f, onPriority }: { f: Feature; onPriority?: (f: Feature, p: Prioridad) => void }) {
   const chip = ESTADO_CHIP[f.estado ?? "PENDIENTE"];
   return (
     <div style={{
@@ -55,6 +68,15 @@ function Card({ f }: { f: Feature }) {
       </div>
       <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#18352d" }}>{f.titulo}</h3>
       <p style={{ margin: 0, fontSize: 13, color: "#667b72", lineHeight: 1.5, flex: 1 }}>{f.descripcion}</p>
+      {onPriority && (
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 700, color: "#064E3B" }}>
+          Prioridad
+          <select value={f.prioridad ?? "MEDIA"} onChange={(e) => onPriority(f, e.target.value as Prioridad)}
+            style={{ border: "1px solid #e8e4da", borderRadius: 6, padding: "4px 8px", fontSize: 12, background: "white", color: "#18372e" }}>
+            {PRIORIDADES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+          </select>
+        </label>
+      )}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: catColor(f.categoria) }}>{f.categoria}</span>
         <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -66,14 +88,14 @@ function Card({ f }: { f: Feature }) {
   );
 }
 
-function Section({ title, subtitle, items }: { title: string; subtitle: string; items: Feature[] }) {
+function Section({ title, subtitle, items, onPriority }: { title: string; subtitle: string; items: Feature[]; onPriority?: (f: Feature, p: Prioridad) => void }) {
   if (!items.length) return null;
   return (
     <div style={{ background: "white", border: "1px solid #e1e8e3", borderRadius: 13, padding: 22, marginBottom: 16 }}>
       <h2 style={{ margin: 0, fontSize: 17, color: "#18352d" }}>{title}</h2>
       <p style={{ margin: "2px 0 16px", fontSize: 12, color: "#72847c" }}>{subtitle}</p>
       <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))" }}>
-        {items.map((f) => <Card key={f.id} f={f} />)}
+        {items.map((f) => <Card key={f.id} f={f} onPriority={onPriority} />)}
       </div>
     </div>
   );
@@ -83,6 +105,21 @@ export default function RoadmapPage() {
   const [features, setFeatures] = useState<Feature[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterCat, setFilterCat] = useState("Todas");
+  const [tab, setTab] = useState<"pendientes" | "implementadas">("pendientes");
+  // La API solo permite editar el roadmap a ADMIN.
+  const { isAdmin } = usePermissions();
+
+  async function setPriority(f: Feature, prioridad: Prioridad) {
+    const apply = (p?: Prioridad | null) => setFeatures((prev) => prev.map((x) => (x.id === f.id ? { ...x, prioridad: p } : x)));
+    apply(prioridad);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (client as any).graphql({ query: SET_PRIORITY, variables: { input: { id: f.id, prioridad } } });
+    } catch {
+      apply(f.prioridad);
+      toast.error(`No se pudo guardar la prioridad de ${f.codigo}`);
+    }
+  }
 
   useEffect(() => {
     (async () => {
@@ -120,14 +157,13 @@ export default function RoadmapPage() {
     });
   }, [implementadas]);
 
-  const porCategoria = useMemo(() => {
-    const m = new Map<string, Feature[]>();
-    for (const f of pendientes) {
-      if (!m.has(f.categoria)) m.set(f.categoria, []);
-      m.get(f.categoria)!.push(f);
-    }
-    return [...m.entries()].sort((a, b) => b[1].length - a[1].length);
-  }, [pendientes]);
+  // Pendientes por prioridad (alta primero); dentro de cada una, lo que está en progreso va antes.
+  const porPrioridad = PRIORIDADES.map((p) => ({
+    ...p,
+    items: pendientes
+      .filter((f) => (f.prioridad ?? "MEDIA") === p.key)
+      .sort((a, b) => Number(b.estado === "EN_PROGRESO") - Number(a.estado === "EN_PROGRESO")),
+  }));
 
   if (loading) return <div style={{ textAlign: "center", padding: 60, color: "#5a7566" }}>Cargando roadmap…</div>;
 
@@ -176,15 +212,24 @@ export default function RoadmapPage() {
         ))}
       </div>
 
-      {/* Implementadas por mes */}
-      {porMes.map(([mes, items]) => (
-        <Section key={mes} title={`Implementadas · ${mes}`} subtitle={`${items.length} features`} items={items} />
-      ))}
+      <div role="tablist" style={{ display: "flex", gap: 8, borderBottom: "2px solid #e1e8e3", marginBottom: 16 }}>
+        {([["pendientes", `Pendientes (${pendientes.length})`], ["implementadas", `Implementadas (${implementadas.length})`]] as const).map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            style={{ padding: "10px 16px", border: "none", background: "none", cursor: "pointer", fontSize: 14, fontWeight: 700,
+              color: tab === key ? "#064E3B" : "#72847c", borderBottom: tab === key ? "3px solid #FFC928" : "3px solid transparent", marginBottom: -2 }}>
+            {label}
+          </button>
+        ))}
+      </div>
 
-      {/* Pendientes por categoría */}
-      {porCategoria.map(([cat, items]) => (
-        <Section key={cat} title={`Por implementar · ${cat}`} subtitle={`${items.length} features en el roadmap`} items={items} />
-      ))}
+      {tab === "pendientes"
+        ? porPrioridad.map((p) => (
+            <Section key={p.key} title={`Prioridad ${p.label.toLowerCase()}`} subtitle={`${p.items.length} pendientes`}
+              items={p.items} onPriority={isAdmin ? setPriority : undefined} />
+          ))
+        : porMes.map(([mes, items]) => (
+            <Section key={mes} title={`Implementadas · ${mes}`} subtitle={`${items.length} features`} items={items} />
+          ))}
     </div>
   );
 }
