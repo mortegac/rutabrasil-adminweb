@@ -119,7 +119,7 @@ function downloadCsv(rows: (string | number)[][], name: string) {
 
 const PAIS_FILTROS = [["all", "Todos los mercados"], ["Chile", "Chile"], ["Argentina", "Argentina"], ["other", "Otros países"]] as const;
 
-export default function DashboardGeneral() {
+export default function DashboardGeneral({ mode = "actual" }: { mode?: "actual" | "inventario" }) {
   const [period, setPeriod] = useState(30);
   const [pais, setPais] = useState<string>("all");
   const [data, setData] = useState<Data | null>(null);
@@ -253,6 +253,72 @@ export default function DashboardGeneral() {
     ["Zona", "Playa", "Sector", "Museo", "Atracción", "Parque", "Lugares", "Actividades", "Precios"],
     ...catalogVisible.map((r) => [r.nombre, r.PLAYA, r.SECTOR, r.MUSEO, r.ATRACCION, r.PARQUE, r.lugares, r.actividades, r.precios]),
   ], "catalogo-rutabrasil.csv");
+
+  const inventario = (
+    <>
+      {/* Inventario del catálogo */}
+      <div style={{ margin: "30px 0 12px" }}>
+        <h2 style={{ fontSize: 22, margin: 0, color: "#064E3B" }}>Inventario y calidad del catálogo turístico</h2>
+        <p style={{ color: "#667b72" }}>Datos en vivo de la base · inventario independiente de los filtros comerciales.</p>
+      </div>
+      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", marginBottom: 16 }}>
+        <Metric label="Zonas (destinos)" value={fmt(data.dests.length)} desc={`${view.catalogRows.filter((r) => r.lugares > 0).length} con lugares cargados`} />
+        <Metric label="Lugares" value={fmt(data.places.length)} desc="5 tipos en uso" />
+        <Metric label="Actividades" value={fmt(data.acts.length)} desc={`En ${view.lugaresConAct} lugares`} />
+        <Metric label="Registros de precio" value={fmt(data.prices.length)} desc={`${view.baja} baja · ${view.alta} alta`} />
+        <Metric label="Precio promedio" value={brl(view.precioProm)} desc={`Sobre ${view.conPrecio} precios > 0`} />
+      </div>
+      {(view.vencidos > 0 || view.sinActividades > 0) && (
+        <div style={{ background: "#fff7df", border: "1px solid #f1dfaa", padding: "11px 15px", borderRadius: 9, marginBottom: 18, color: "#795d1a" }}>
+          <b>Datos por completar</b><br />
+          {view.sinActividades} lugares sin actividades · {view.vencidos} precios con vigencia vencida
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", margin: "15px 0" }}>
+        {view.tiposAct.map(([t, n]) => (
+          <span key={t} style={{ background: "#f2e5c8", padding: "5px 8px", borderRadius: 6, fontSize: 11 }}>
+            {t.charAt(0) + t.slice(1).toLowerCase()}: {n}
+          </span>
+        ))}
+      </div>
+      <div style={cardS}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 15 }}>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar zona…" aria-label="Buscar zona"
+            style={{ padding: 10, border: "1px solid #dce5df", borderRadius: 8 }} />
+          <button onClick={exportCatalogo} style={{ border: "1px solid #dce5df", background: "white", borderRadius: 8, padding: 10, color: "#18352d", cursor: "pointer" }}>
+            Exportar catálogo CSV
+          </button>
+          <span style={mutedS}>{catalogVisible.length} zonas visibles</span>
+        </div>
+        <div style={{ overflow: "auto" }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", whiteSpace: "nowrap" }}>
+            <thead>
+              <tr>{["Zona", "Playa", "Sector", "Museo", "Atracción", "Parque", "Lugares", "Actividades", "Precios"].map((h, i) => (
+                <th key={h} style={{ ...thS, background: "#f2e5c8", color: "#064e3b", textAlign: i ? "center" : "left" }}>{h}</th>
+              ))}</tr>
+            </thead>
+            <tbody>
+              {catalogVisible.map((r, idx) => (
+                <tr key={r.nombre} style={{ background: idx % 2 ? "#fafaf6" : "white" }}>
+                  <td style={{ ...tdS, fontWeight: 650, color: "#064e3b" }}>{r.nombre}</td>
+                  {(["PLAYA", "SECTOR", "MUSEO", "ATRACCION", "PARQUE"] as const).map((t) => (
+                    <td key={t} style={{ ...tdS, textAlign: "center" }}>
+                      {r[t] ? <span style={{ display: "inline-block", minWidth: 24, borderRadius: 20, padding: "2px 7px", fontWeight: 700, background: TIPO_COLORS[t] }}>{r[t]}</span> : "—"}
+                    </td>
+                  ))}
+                  <td style={{ ...tdS, textAlign: "center" }}>{r.lugares}</td>
+                  <td style={{ ...tdS, textAlign: "center" }}>{r.actividades}</td>
+                  <td style={{ ...tdS, textAlign: "center" }}>{r.precios}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+
+  if (mode === "inventario") return <div style={{ maxWidth: 1600 }}>{inventario}</div>;
 
   return (
     <div style={{ maxWidth: 1600 }}>
@@ -396,65 +462,6 @@ export default function DashboardGeneral() {
         </div>
       </div>
 
-      {/* Inventario del catálogo */}
-      <div style={{ margin: "30px 0 12px" }}>
-        <h2 style={{ fontSize: 22, margin: 0, color: "#064E3B" }}>Inventario y calidad del catálogo turístico</h2>
-        <p style={{ color: "#667b72" }}>Datos en vivo de la base · inventario independiente de los filtros comerciales.</p>
-      </div>
-      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", marginBottom: 16 }}>
-        <Metric label="Zonas (destinos)" value={fmt(data.dests.length)} desc={`${view.catalogRows.filter((r) => r.lugares > 0).length} con lugares cargados`} />
-        <Metric label="Lugares" value={fmt(data.places.length)} desc="5 tipos en uso" />
-        <Metric label="Actividades" value={fmt(data.acts.length)} desc={`En ${view.lugaresConAct} lugares`} />
-        <Metric label="Registros de precio" value={fmt(data.prices.length)} desc={`${view.baja} baja · ${view.alta} alta`} />
-        <Metric label="Precio promedio" value={brl(view.precioProm)} desc={`Sobre ${view.conPrecio} precios > 0`} />
-      </div>
-      {(view.vencidos > 0 || view.sinActividades > 0) && (
-        <div style={{ background: "#fff7df", border: "1px solid #f1dfaa", padding: "11px 15px", borderRadius: 9, marginBottom: 18, color: "#795d1a" }}>
-          <b>Datos por completar</b><br />
-          {view.sinActividades} lugares sin actividades · {view.vencidos} precios con vigencia vencida
-        </div>
-      )}
-      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", margin: "15px 0" }}>
-        {view.tiposAct.map(([t, n]) => (
-          <span key={t} style={{ background: "#f2e5c8", padding: "5px 8px", borderRadius: 6, fontSize: 11 }}>
-            {t.charAt(0) + t.slice(1).toLowerCase()}: {n}
-          </span>
-        ))}
-      </div>
-      <div style={cardS}>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 15 }}>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar zona…" aria-label="Buscar zona"
-            style={{ padding: 10, border: "1px solid #dce5df", borderRadius: 8 }} />
-          <button onClick={exportCatalogo} style={{ border: "1px solid #dce5df", background: "white", borderRadius: 8, padding: 10, color: "#18352d", cursor: "pointer" }}>
-            Exportar catálogo CSV
-          </button>
-          <span style={mutedS}>{catalogVisible.length} zonas visibles</span>
-        </div>
-        <div style={{ overflow: "auto" }}>
-          <table style={{ borderCollapse: "collapse", width: "100%", whiteSpace: "nowrap" }}>
-            <thead>
-              <tr>{["Zona", "Playa", "Sector", "Museo", "Atracción", "Parque", "Lugares", "Actividades", "Precios"].map((h, i) => (
-                <th key={h} style={{ ...thS, background: "#f2e5c8", color: "#064e3b", textAlign: i ? "center" : "left" }}>{h}</th>
-              ))}</tr>
-            </thead>
-            <tbody>
-              {catalogVisible.map((r, idx) => (
-                <tr key={r.nombre} style={{ background: idx % 2 ? "#fafaf6" : "white" }}>
-                  <td style={{ ...tdS, fontWeight: 650, color: "#064e3b" }}>{r.nombre}</td>
-                  {(["PLAYA", "SECTOR", "MUSEO", "ATRACCION", "PARQUE"] as const).map((t) => (
-                    <td key={t} style={{ ...tdS, textAlign: "center" }}>
-                      {r[t] ? <span style={{ display: "inline-block", minWidth: 24, borderRadius: 20, padding: "2px 7px", fontWeight: 700, background: TIPO_COLORS[t] }}>{r[t]}</span> : "—"}
-                    </td>
-                  ))}
-                  <td style={{ ...tdS, textAlign: "center" }}>{r.lugares}</td>
-                  <td style={{ ...tdS, textAlign: "center" }}>{r.actividades}</td>
-                  <td style={{ ...tdS, textAlign: "center" }}>{r.precios}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, type KeyboardEvent } from "react";
 import { usePermissions } from "../../hooks/usePermissions";
 import DashboardGeneral from "./DashboardGeneral";
 
+const PlannerTab = lazy(() => import("./dashboard/PlannerTab"));
 const PartnersTab = lazy(() => import("./dashboard/PartnersTab"));
 const AwsTab = lazy(() => import("./dashboard/AwsTab"));
 const CloudflareTab = lazy(() => import("./dashboard/CloudflareTab"));
@@ -11,7 +12,9 @@ export default function Dashboard() {
   const { hasPermission } = usePermissions();
   const tabs = [
     { id: "actual", label: "Información actual" },
-    ...(hasPermission("admin.partners") ? [{ id: "partners", label: "RutaPartners" }] : []),
+    { id: "planner", label: "Ruta-Planner" },
+    ...(hasPermission("admin.partners") ? [{ id: "partners", label: "Ruta-Partners" }] : []),
+    { id: "inventario", label: "Inventario Catálogo" },
     ...(hasPermission("admin.costos-aws") ? [{ id: "aws", label: "Costos AWS" }] : []),
     ...(hasPermission("admin.cloudflare") ? [{ id: "cloudflare", label: "Cloudflare" }] : []),
   ];
@@ -43,7 +46,9 @@ export default function Dashboard() {
       )}
       <div role="tabpanel" id={`dash-panel-${current}`} aria-labelledby={`dash-tab-${current}`}>
         {current === "actual" && <DashboardGeneral />}
+        {current === "inventario" && <DashboardGeneral mode="inventario" />}
         <Suspense fallback={<p role="status" style={{ color: "#5a7566" }}>Cargando…</p>}>
+          {current === "planner" && <PlannerTab />}
           {current === "partners" && <PartnersTab />}
           {current === "aws" && <AwsTab />}
           {current === "cloudflare" && <CloudflareTab />}
