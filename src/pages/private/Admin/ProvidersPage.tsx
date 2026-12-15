@@ -127,6 +127,15 @@ export default function ProvidersPage() {
   useEffect(() => { dates.setDesde("2026-01-01"); void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const placeName = useMemo(() => new Map(places.map((p) => [p.id, p.nombre])), [places]);
+  // Zona = destino del catálogo (las mismas zonas de /panel/catalogo), deducida de los lugares que atiende.
+  const destName = useMemo(() => new Map(destinations.map((d) => [d.id, d.nombre])), [destinations]);
+  const placeDest = useMemo(() => new Map(places.map((p) => [p.id, p.destinoId])), [places]);
+  const zonesOf = (providerId: string): string[] => {
+    const names = links.filter((l) => l.providerId === providerId)
+      .map((l) => destName.get(placeDest.get(l.placeId) ?? ""))
+      .filter((n): n is string => !!n);
+    return [...new Set(names)].sort((a, b) => a.localeCompare(b, "es"));
+  };
   const placesOf = (providerId: string) => links.filter((l) => l.providerId === providerId);
 
   function setField<K extends keyof Form>(key: K, val: Form[K]) {
@@ -222,10 +231,10 @@ export default function ProvidersPage() {
     return items.filter((p) => {
       const t = new Date(p.createdAt).getTime();
       if (t < from || t > to) return false;
-      const text = [p.nombre, p.email, p.telefonosJson, p.serviciosJson].join(" ").toLowerCase();
+      const text = [p.nombre, p.email, p.telefonosJson, p.serviciosJson, ...zonesOf(p.id)].join(" ").toLowerCase();
       return (!q || text.includes(q)) && (!filterValid || String(p.validado) === filterValid);
     });
-  }, [items, dates.range, search, filterValid]);
+  }, [items, dates.range, search, filterValid, links, destName, placeDest]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stats = useMemo(() => {
     const ids = new Set(filtered.map((p) => p.id));
@@ -271,7 +280,7 @@ export default function ProvidersPage() {
       <DateRangeFilters range={dates}>
         <FilterField label="Buscar" htmlFor="filtro-buscar" grow>
           <input id="filtro-buscar" type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Nombre, teléfono, email o servicio..." style={{ ...filterControlStyle, width: "100%" }} />
+            placeholder="Nombre, teléfono, email, servicio o zona..." style={{ ...filterControlStyle, width: "100%" }} />
         </FilterField>
         <FilterField label="Validación" htmlFor="filtro-validado">
           <select id="filtro-validado" value={filterValid} onChange={(e) => setFilterValid(e.target.value)} style={filterSelectStyle}>
@@ -287,7 +296,7 @@ export default function ProvidersPage() {
       <DayGroupedTable
         title="Proveedores"
         subtitle="Del más reciente al más antiguo, agrupados por día de registro"
-        columns={["Proveedor", "Contacto", "Lugares", "Validación", "Acciones"]}
+        columns={["Proveedor", "Contacto", "Zona", "Lugares", "Validación", "Acciones"]}
         rows={filtered}
         getKey={(p) => p.id}
         getDate={(p) => p.createdAt}
@@ -314,6 +323,12 @@ export default function ProvidersPage() {
                     <a key={k} href={url} target="_blank" rel="noopener noreferrer" style={link}><ExternalLink size={12} />{k}</a>
                   ))}
                 </div>
+              </td>
+              <td style={{ padding: "11px 16px", fontSize: 12, color: "#18372e", maxWidth: 200 }}>
+                {zonesOf(p.id).map((z) => (
+                  <span key={z} style={{ display: "inline-block", margin: "0 4px 4px 0", padding: "2px 8px", borderRadius: 12, background: "#e6f4f3", color: "#00776e", fontWeight: 600 }}>{z}</span>
+                ))}
+                {!zonesOf(p.id).length && "Sin zona"}
               </td>
               <td style={{ padding: "11px 16px", fontSize: 12, color: "#18372e", maxWidth: 240 }}>{names.join(", ") || "—"}</td>
               <td style={{ padding: "11px 16px", whiteSpace: "nowrap" }}>
