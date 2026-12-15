@@ -27,7 +27,8 @@ export function parseSocials(value: string | null | undefined): SocialLink[] {
       const direct = safeUrl(handle);
       if (direct) return { network, handle, url: direct };
       const user = handle.replace(/^@/, "");
-      const build = (PROFILE as Record<string, ((u: string) => string) | undefined>)[network.toLowerCase()];
+      const key = network.toLowerCase();
+      const build = Object.prototype.hasOwnProperty.call(PROFILE, key) ? PROFILE[key] : undefined;
       return { network, handle, url: build && USER_RE.test(user) ? build(user) : null };
     });
 }
