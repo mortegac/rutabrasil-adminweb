@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { client } from "../../lib/amplify-client";
+import { usdInClp } from "../../lib/usdRate";
 
 // Ticker de tipos de cambio en el header: el real brasileño queda fijo
 // como referencia y el resto de monedas se recorre con flechas.
@@ -51,6 +52,8 @@ export default function RatesTicker() {
     })();
   }, []);
 
+  const dollar = useMemo(() => usdInClp(rates), [rates]);
+
   const fecha = useMemo(() => {
     if (!rates.length) return "";
     const max = rates.reduce((m, r) => (r.fechaActualizacion > m ? r.fechaActualizacion : m), "");
@@ -86,6 +89,13 @@ export default function RatesTicker() {
       <div style={{ background: "#064E3B", color: "white", borderRadius: 8, padding: "5px 12px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap", flexShrink: 0 }}>
         1 BRL <span style={{ fontWeight: 500, opacity: 0.8 }}>· Real Brasil</span>
       </div>
+
+      {/* Dólar en pesos chilenos: también fijo, es la referencia para Costos AWS */}
+      {dollar && (
+        <div title="Valor del dólar en pesos chilenos (CLP por 1 USD), calculado con las tasas del real" style={{ background: "#009D91", color: "white", borderRadius: 8, padding: "5px 12px", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap", flexShrink: 0 }}>
+          1 USD <span style={{ fontWeight: 500, opacity: 0.9 }}>· {dollar.clp.toLocaleString("es-CL", { maximumFractionDigits: 0 })} CLP</span>
+        </div>
+      )}
 
       {/* Carrusel manual */}
       <button aria-label="Anterior" onClick={() => canPrev && setStart(start - 1)} style={arrowStyle(canPrev)}>

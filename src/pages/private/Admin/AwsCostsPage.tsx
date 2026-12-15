@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { client } from "../../../lib/amplify-client";
+import { usdInClp } from "../../../lib/usdRate";
 import { BillChart, Figure, FixedTable, Section, SplitBar, Simulator } from "./awsCosts/AwsCostsParts";
 import {
   DEFAULT_RATE, deltaText, formatClp, listPriceOf, monthName, monthTitle, prevPeriod, sanitizeRate, type Snapshot,
@@ -13,15 +14,15 @@ const QUERY = `query AwsCostSnapshots {
 }`;
 const RATE_KEY = "awsCosts.rate";
 
-function storedRate(): string {
-  try { return localStorage.getItem(RATE_KEY) ?? String(DEFAULT_RATE); } catch { return String(DEFAULT_RATE); }
+function storedRate(): string | null {
+  try { return localStorage.getItem(RATE_KEY); } catch { return null; }
 }
 
 export default function AwsCostsPage() {
   const [rows, setRows] = useState<Snapshot[] | null>(null);
   const [error, setError] = useState(false);
   const [reloading, setReloading] = useState(false);
-  const [rateText, setRateText] = useState(storedRate);
+  const [rateText, setRateText] = useState(() => storedRate() ?? String(DEFAULT_RATE));
   const [picked, setPicked] = useState<string | null>(null);
 
   async function load() {
@@ -39,6 +40,20 @@ export default function AwsCostsPage() {
     }
   }
   useEffect(() => { void load(); }, []);
+
+  // Sin un valor escrito antes en este navegador, el dólar parte del valor actual de las tasas de cambio.
+  useEffect(() => {
+    if (storedRate() !== null) return;
+    (async () => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const res = await (client as any).graphql({ query: "query R { listExchangeRates(limit: 500) { items { moneda valorPorBRL fechaActualizacion } } }" });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const usd = usdInClp((res as any).data?.listExchangeRates?.items ?? []);
+        if (usd) setRateText(String(Math.round(usd.clp)));
+      } catch { /* queda el valor por defecto */ }
+    })();
+  }, []);
 
   const rate = sanitizeRate(parseFloat(rateText));
   function onRate(text: string) {
