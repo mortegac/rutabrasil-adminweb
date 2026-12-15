@@ -8,6 +8,8 @@ export type Modo = (typeof MODOS)[number];
 export const MODO_LABEL: Record<string, string> = {
   METRO: "Metro", BRT: "BRT", VLT: "VLT", TREN: "Tren", BARCA: "Barca", BUS: "Autobús", MIXTO: "Mixto", OTRO: "Otro",
 };
+export const TIPOS_PARADA = ["ESTACION", "TERMINAL", "PARADA", "EMBARCADERO"] as const;
+export const TIPO_PARADA_LABEL: Record<string, string> = { ESTACION: "Estación", TERMINAL: "Terminal", PARADA: "Parada", EMBARCADERO: "Embarcadero" };
 export const ESTADOS = ["ACTIVA", "SUSPENDIDA", "PROYECTADA"] as const;
 export const ESTADO_LABEL: Record<string, string> = { ACTIVA: "Activa", SUSPENDIDA: "Suspendida", PROYECTADA: "Proyectada" };
 // Las mismas zonas que usa el catálogo (Place.zona)
@@ -26,12 +28,14 @@ export interface Line {
 export interface Stop {
   id: string; destinoId: string; codigo: string; nombre: string; modo?: string | null; zona?: string | null; barrio?: string | null;
   lat?: number | null; lon?: number | null; accesible?: boolean | null; fuenteUrl?: string | null; verificadoEn?: string | null; activo?: boolean | null;
+  tipoParada?: string | null; direccion?: string | null; notas?: string | null; coordenadasFuente?: string | null;
+  coordenadasFuenteUrl?: string | null; coordenadasVerificadas?: boolean | null; integracionesJson?: string | null;
 }
 export interface LineStop { id: string; lineId: string; stopId: string; orden: number; sentido?: string | null }
 
 export const OPERATOR_FIELDS = "id codigo nombre modo tipoEntidad sitioWeb descripcion tarifaTexto fuenteUrl verificadoEn activo";
 export const LINE_FIELDS = "id operatorId destinoId codigo nombre modo color zona origen destinoNombre horarioTexto frecuenciaTexto tarifaBRL estado notas fuenteUrl verificadoEn activo";
-export const STOP_FIELDS = "id destinoId codigo nombre modo zona barrio lat lon accesible fuenteUrl verificadoEn activo";
+export const STOP_FIELDS = "id destinoId codigo nombre modo zona barrio lat lon accesible fuenteUrl verificadoEn activo tipoParada direccion notas coordenadasFuente coordenadasFuenteUrl coordenadasVerificadas integracionesJson";
 
 async function gql<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -91,3 +95,15 @@ export function stopsOfLine(lineId: string, lineStops: LineStop[], stops: Stop[]
 }
 
 export const isHttp = (v: string) => !v.trim() || /^https?:\/\//.test(v.trim());
+
+const validCoords = (lat?: number | null, lon?: number | null): lat is number => lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+/** Enlace a Google Maps del punto; vacío si la parada no tiene coordenadas. */
+export function mapsUrl(lat?: number | null, lon?: number | null): string | null {
+  return validCoords(lat, lon) ? `https://www.google.com/maps/search/?api=1&query=${lat},${lon}` : null;
+}
+/** Mapa incrustado de OpenStreetMap centrado en el punto (sin claves ni librerías). */
+export function osmEmbedUrl(lat?: number | null, lon?: number | null): string | null {
+  if (!validCoords(lat, lon)) return null;
+  const d = 0.006;
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${lon! - d},${lat - d},${lon! + d},${lat + d}&layer=mapnik&marker=${lat},${lon}`;
+}

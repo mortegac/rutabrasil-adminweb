@@ -4,13 +4,15 @@ import { Edit2, Plus, Trash2 } from "lucide-react";
 import SlideOver from "../../../../components/ui/SlideOver";
 import { filterControlStyle, filterSelectStyle } from "../../../../components/ui/filterStyles";
 import { inputStyle, labelStyle } from "../../Catalog/catalogShared";
-import { MODOS, MODO_LABEL, ZONAS, isHttp, mutate, type Catalog, type Stop } from "./transportLib";
+import StopDetail from "./StopDetail";
+import { MODOS, MODO_LABEL, TIPOS_PARADA, TIPO_PARADA_LABEL, ZONAS, isHttp, mutate, type Catalog, type Stop } from "./transportLib";
 
-interface Form { id: string; codigo: string; nombre: string; modo: string; zona: string; barrio: string; lat: string; lon: string; accesible: string; fuenteUrl: string; activo: boolean }
-const empty = (): Form => ({ id: "", codigo: "", nombre: "", modo: "METRO", zona: "", barrio: "", lat: "", lon: "", accesible: "", fuenteUrl: "", activo: true });
+interface Form { id: string; codigo: string; nombre: string; modo: string; zona: string; barrio: string; lat: string; lon: string; accesible: string; fuenteUrl: string; activo: boolean; tipoParada: string; direccion: string; notas: string; coordenadasFuente: string; coordenadasVerificadas: boolean }
+const empty = (): Form => ({ id: "", codigo: "", nombre: "", modo: "METRO", zona: "", barrio: "", lat: "", lon: "", accesible: "", fuenteUrl: "", activo: true, tipoParada: "PARADA", direccion: "", notas: "", coordenadasFuente: "", coordenadasVerificadas: false });
 const toForm = (s: Stop): Form => ({
   id: s.id, codigo: s.codigo, nombre: s.nombre, modo: s.modo ?? "OTRO", zona: s.zona ?? "", barrio: s.barrio ?? "", lat: s.lat == null ? "" : String(s.lat),
   lon: s.lon == null ? "" : String(s.lon), accesible: s.accesible == null ? "" : String(s.accesible), fuenteUrl: s.fuenteUrl ?? "", activo: s.activo !== false,
+  tipoParada: s.tipoParada ?? "PARADA", direccion: s.direccion ?? "", notas: s.notas ?? "", coordenadasFuente: s.coordenadasFuente ?? "", coordenadasVerificadas: !!s.coordenadasVerificadas,
 });
 
 export function validateStop(f: Form): string[] {
@@ -32,6 +34,7 @@ export default function TransportStops({ data, isAdmin, reload }: { data: Catalo
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(empty());
   const [saving, setSaving] = useState(false);
+  const [detail, setDetail] = useState<Stop | null>(null);
   const lineCount = useMemo(() => { const m = new Map<string, number>(); for (const l of data.lineStops) m.set(l.stopId, (m.get(l.stopId) ?? 0) + 1); return m; }, [data.lineStops]);
   const rows = useMemo(() => {
     const q = search.toLowerCase();
@@ -56,6 +59,8 @@ export default function TransportStops({ data, isAdmin, reload }: { data: Catalo
       const input = {
         destinoId: data.destinoId, codigo: form.codigo.trim(), nombre: form.nombre.trim(), modo: form.modo, zona: form.zona || null, barrio: form.barrio.trim() || null,
         lat: num(form.lat), lon: num(form.lon), accesible: form.accesible === "" ? null : form.accesible === "true", fuenteUrl: form.fuenteUrl.trim() || null, activo: form.activo,
+        tipoParada: form.tipoParada, direccion: form.direccion.trim() || null, notas: form.notas.trim() || null,
+        coordenadasFuente: form.lat.trim() ? form.coordenadasFuente.trim() || "MANUAL" : null, coordenadasVerificadas: form.coordenadasVerificadas,
       };
       if (form.id) await mutate("update", "TransportStop", { ...input, id: form.id }); else await mutate("create", "TransportStop", input);
       toast.success(form.id ? "Parada actualizada" : "Parada creada");
@@ -95,14 +100,14 @@ export default function TransportStops({ data, isAdmin, reload }: { data: Catalo
           <thead><tr>{["Parada", "Medio", "Zona", "Barrio", "Coordenadas", "Líneas", ...(isAdmin ? ["Acciones"] : [])].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
           <tbody>
             {rows.map((s) => (
-              <tr key={s.id} style={{ borderTop: "1px solid #f0ece0" }}>
+              <tr key={s.id} onClick={() => setDetail(s)} style={{ borderTop: "1px solid #f0ece0", cursor: "pointer" }}>
                 <td style={td}><b>{s.nombre}</b><div style={{ color: "#5a7566", fontSize: 12 }}>{s.codigo}</div></td>
-                <td style={td}>{MODO_LABEL[s.modo ?? ""] ?? "—"}</td>
+                <td style={td}>{MODO_LABEL[s.modo ?? ""] ?? "—"}<div style={{ color: "#5a7566", fontSize: 12 }}>{TIPO_PARADA_LABEL[s.tipoParada ?? ""] ?? ""}</div></td>
                 <td style={td}>{s.zona ?? "Sin zona"}</td>
                 <td style={td}>{s.barrio ?? "—"}</td>
                 <td style={td}>{s.lat != null && s.lon != null ? `${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}` : "Sin coordenadas"}</td>
                 <td style={{ ...td, textAlign: "center" }}>{lineCount.get(s.id) ?? 0}</td>
-                {isAdmin && <td style={td}><div style={{ display: "flex", gap: 8 }}>
+                {isAdmin && <td style={td} onClick={(e) => e.stopPropagation()}><div style={{ display: "flex", gap: 8 }}>
                   <button type="button" onClick={() => { setForm(toForm(s)); setOpen(true); }} aria-label={`Editar ${s.nombre}`} style={{ ...small, background: "#F2E5C8", color: "#064E3B" }}><Edit2 size={14} /></button>
                   <button type="button" onClick={() => void remove(s)} aria-label={`Eliminar ${s.nombre}`} style={{ ...small, background: "#fee2e2", color: "#dc2626" }}><Trash2 size={14} /></button>
                 </div></td>}
@@ -112,6 +117,7 @@ export default function TransportStops({ data, isAdmin, reload }: { data: Catalo
           </tbody>
         </table>
       </div>
+      <StopDetail stop={detail} data={data} isAdmin={isAdmin} onClose={() => setDetail(null)} onEdit={(st) => { setDetail(null); setForm(toForm(st)); setOpen(true); }} />
       <SlideOver open={open} onClose={() => setOpen(false)} title={form.id ? "Editar parada" : "Nueva parada"} width={520}>
         <div>
           {field("codigo", "Código *", "metro-general-osorio")}
@@ -120,11 +126,18 @@ export default function TransportStops({ data, isAdmin, reload }: { data: Catalo
             <select id="st-modo" style={inputStyle} value={form.modo} onChange={(e) => set("modo", e.target.value)}>{MODOS.map((m) => <option key={m} value={m}>{MODO_LABEL[m]}</option>)}</select></div>
           <div style={{ marginBottom: 14 }}><label style={labelStyle} htmlFor="st-zona">Zona</label>
             <select id="st-zona" style={inputStyle} value={form.zona} onChange={(e) => set("zona", e.target.value)}><option value="">Sin zona</option>{ZONAS.map((z) => <option key={z} value={z}>{z}</option>)}</select></div>
+          <div style={{ marginBottom: 14 }}><label style={labelStyle} htmlFor="st-tipo">Tipo de parada</label>
+            <select id="st-tipo" style={inputStyle} value={form.tipoParada} onChange={(e) => set("tipoParada", e.target.value)}>{TIPOS_PARADA.map((t) => <option key={t} value={t}>{TIPO_PARADA_LABEL[t]}</option>)}</select></div>
           {field("barrio", "Barrio", "Ipanema")}
+          <div style={{ marginBottom: 14 }}><label style={labelStyle} htmlFor="st-dir">Dirección</label>
+            <input id="st-dir" style={inputStyle} value={form.direccion} onChange={(e) => set("direccion", e.target.value)} /></div>
           {field("lat", "Latitud", "-22.9068")}
           {field("lon", "Longitud", "-43.1729")}
           <div style={{ marginBottom: 14 }}><label style={labelStyle} htmlFor="st-acc">Accesible</label>
             <select id="st-acc" style={inputStyle} value={form.accesible} onChange={(e) => set("accesible", e.target.value)}><option value="">Sin dato</option><option value="true">Sí</option><option value="false">No</option></select></div>
+          <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14, fontSize: 14 }}><input type="checkbox" checked={form.coordenadasVerificadas} onChange={(e) => set("coordenadasVerificadas", e.target.checked)} /> Coordenadas verificadas en el mapa</label>
+          <div style={{ marginBottom: 14 }}><label style={labelStyle} htmlFor="st-notas">Notas</label>
+            <input id="st-notas" style={inputStyle} value={form.notas} onChange={(e) => set("notas", e.target.value)} /></div>
           {field("fuenteUrl", "Fuente (enlace)", "https://…")}
           <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 16, fontSize: 14 }}><input type="checkbox" checked={form.activo} onChange={(e) => set("activo", e.target.checked)} /> Visible</label>
           <button type="button" onClick={() => void save()} disabled={saving} style={{ padding: "10px 20px", background: "#064E3B", color: "white", border: "none", borderRadius: 8, cursor: "pointer", fontWeight: 700 }}>{saving ? "Guardando…" : "Guardar parada"}</button>
