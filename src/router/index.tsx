@@ -37,6 +37,8 @@ const SourcesPage = lazy(() => import("@/pages/private/Admin/SourcesPage"));
 const ProvidersPage = lazy(() => import("@/pages/private/Admin/ProvidersPage"));
 const RoadmapPage = lazy(() => import("@/pages/private/Roadmap/RoadmapPage"));
 
+const PartnersPage = lazy(() => import("@/pages/private/Partners/PartnersPage"));
+
 const Fallback = () => (
   <div className="flex items-center justify-center h-full">
     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand" />
@@ -226,6 +228,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Fallback />}>
                 <ProvidersPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "partners/:tab?",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <PartnersPage />
               </Suspense>
             ),
           },

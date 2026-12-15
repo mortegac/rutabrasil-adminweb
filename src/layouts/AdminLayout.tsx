@@ -7,7 +7,7 @@ import { PATHS } from "../router/paths";
 import {
   LayoutDashboard, MapPin, Route, Building2, LogOut,
   Menu, X, ChevronRight, Bell, BookOpen, Landmark,
-  Users, Contact, Plane, Database, Rocket, Bot, Handshake } from "lucide-react";
+  Users, Contact, Plane, Database, Rocket, Bot, Handshake, Megaphone } from "lucide-react";
 import { usePermissions } from "../hooks/usePermissions";
 import RatesTicker from "../components/ui/RatesTicker";
 
@@ -34,6 +34,7 @@ const NAV: NavItem[] = [
   { to: PATHS.ADMIN_FUENTES,  label: "Fuentes",       icon: Database,        group: "Administración", perm: "admin.fuentes" },
   { to: PATHS.ADMIN_PROVEEDORES, label: "Proveedores de servicios", icon: Handshake, group: "Administración", perm: "admin.proveedores" },
   { to: PATHS.ADMIN_AGENTES,  label: "Agentes",       icon: Bot,             group: "Administración", perm: "admin.agentes" },
+  { to: PATHS.PARTNERS,       label: "Partners",        icon: Megaphone,       group: "Administración", perm: "admin.partners" },
   { to: PATHS.ROADMAP,        label: "Roadmap",       icon: Rocket,          group: "Principal", perm: "menu.roadmap" },
 ];
 
@@ -49,6 +50,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith(PATHS.ADMIN_VIAJES)) return "Viajes del planner";
   if (pathname.startsWith(PATHS.ADMIN_PROVEEDORES)) return "Proveedores de servicios";
   if (pathname.startsWith(PATHS.ADMIN_AGENTES)) return "Agentes";
+  if (pathname.startsWith(PATHS.PARTNERS)) return "Partners";
   if (pathname.startsWith(PATHS.ORGANIZATIONS)) return "Organizaciones";
   return "Dashboard";
 }

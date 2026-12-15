@@ -114,3 +114,58 @@ export interface Permission {
   createdAt?: string;
   updatedAt?: string;
 }
+
+// ─── Ruta Partners y Ruta Business (solo ADMIN) ───
+
+export type EstadoAlta = "PENDIENTE" | "EN_VERIFICACION" | "ACTIVO" | "RECHAZADO" | "SUSPENDIDO";
+export type EstadoDinero = "PENDIENTE" | "APROBADO" | "PAGADO" | "REVERTIDO";
+export type BusinessTipo = "ALOJAMIENTO" | "RESTAURANTE" | "OPERADOR" | "TRANSPORTE" | "SERVICIO";
+
+export interface Partner {
+  id: string;
+  nombre: string;
+  email: string;
+  telefono?: string | null;
+  pais?: string | null;
+  tipoPerfil?: string | null;
+  redes?: string | null;
+  audiencia?: string | null;
+  mensaje?: string | null;
+  estado?: EstadoAlta | null;
+  validado?: boolean | null;
+  consentAt?: string | null;
+  policyVersion?: string | null;
+  notas?: string | null;
+  createdAt: string;
+}
+
+export interface Business {
+  id: string;
+  nombre: string;
+  contacto?: string | null;
+  email?: string | null;
+  telefono?: string | null;
+  tipo: string;
+  destinoSlug?: string | null;
+  direccion?: string | null;
+  sitioWeb?: string | null;
+  redes?: string | null;
+  mensaje?: string | null;
+  plan?: string | null;
+  estado?: EstadoAlta | null;
+  validado?: boolean | null;
+  consentAt?: string | null;
+  policyVersion?: string | null;
+  notas?: string | null;
+  foodVenueId?: string | null;
+  activityId?: string | null;
+  serviceProviderId?: string | null;
+  createdAt: string;
+}
+
+export interface PartnerCommission {
+  id: string;
+  importeMinor: number;
+  moneda: string;
+  estado?: EstadoDinero | null;
+}

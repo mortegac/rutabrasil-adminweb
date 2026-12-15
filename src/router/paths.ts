@@ -22,5 +22,6 @@ export const PATHS = {
   ADMIN_FUENTES: "/panel/admin/fuentes",
   ADMIN_PROVEEDORES: "/panel/admin/proveedores",
   ADMIN_AGENTES: "/panel/admin/agentes",
+  PARTNERS: "/panel/partners",
   ROADMAP: "/panel/roadmap",
 } as const;
