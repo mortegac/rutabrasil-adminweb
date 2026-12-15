@@ -35,6 +35,7 @@ const ClientsPage = lazy(() => import("@/pages/private/Admin/ClientsPage"));
 const TripsPage = lazy(() => import("@/pages/private/Admin/TripsPage"));
 const AgentsPage = lazy(() => import("@/pages/private/Admin/AgentsPage"));
 const AwsCostsPage = lazy(() => import("@/pages/private/Admin/AwsCostsPage"));
+const TransportPage = lazy(() => import("@/pages/private/Admin/TransportPage"));
 const CloudflarePage = lazy(() => import("@/pages/private/Admin/CloudflarePage"));
 const SourcesPage = lazy(() => import("@/pages/private/Admin/SourcesPage"));
 const ProvidersPage = lazy(() => import("@/pages/private/Admin/ProvidersPage"));
@@ -215,6 +216,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Fallback />}>
                 <AgentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "admin/transporte",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <TransportPage />
               </Suspense>
             ),
           },

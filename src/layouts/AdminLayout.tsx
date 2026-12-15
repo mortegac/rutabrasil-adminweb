@@ -7,7 +7,7 @@ import { PATHS } from "../router/paths";
 import {
   LayoutDashboard, MapPin, Route, Building2, LogOut,
   Menu, X, ChevronRight, Bell, BookOpen, Landmark,
-  Users, Contact, Plane, Database, Rocket, Bot, Handshake, Megaphone, Receipt, Cloud } from "lucide-react";
+  Users, Contact, Plane, Database, Rocket, Bot, Handshake, Megaphone, Receipt, Cloud, Bus } from "lucide-react";
 import { usePermissions } from "../hooks/usePermissions";
 import RatesTicker from "../components/ui/RatesTicker";
 
@@ -35,6 +35,7 @@ const NAV: NavItem[] = [
   { to: PATHS.ADMIN_PROVEEDORES, label: "Proveedores de servicios", icon: Handshake, group: "Administración", perm: "admin.proveedores" },
   { to: PATHS.ADMIN_AGENTES,  label: "Agentes",       icon: Bot,             group: "Administración", perm: "admin.agentes" },
   { to: PATHS.ADMIN_COSTOS_AWS, label: "Costos AWS",  icon: Receipt,         group: "Administración", perm: "admin.costos-aws" },
+  { to: PATHS.ADMIN_TRANSPORTE, label: "Transporte público", icon: Bus,  group: "Administración", perm: "admin.transporte" },
   { to: PATHS.ADMIN_CLOUDFLARE, label: "Cloudflare", icon: Cloud,         group: "Administración", perm: "admin.cloudflare" },
   { to: PATHS.PARTNERS,       label: "Partners",        icon: Megaphone,       group: "Administración", perm: "admin.partners" },
   { to: PATHS.ROADMAP,        label: "Roadmap",       icon: Rocket,          group: "Principal", perm: "menu.roadmap" },
