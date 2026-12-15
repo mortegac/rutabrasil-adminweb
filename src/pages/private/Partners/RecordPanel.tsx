@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import type { EstadoAlta } from "../../../types/schema";
 import { inputStyle, labelStyle } from "../Catalog/catalogShared";
 import { safeUrl } from "../Catalog/food/foodShared";
+import { parseSocials } from "./socialLinks";
 import { ESTADOS, ESTADO_LABEL, estadoOf, updateRecord } from "./partnersShared";
 
 export interface LinkField {
@@ -55,7 +56,14 @@ export default function RecordPanel({ model, record, info, links = [], onSaved, 
           <div key={label} style={{ borderBottom: "1px solid #F2E5C8", padding: "8px 0" }}>
             <div style={{ fontSize: 11, color: "#71837a", textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</div>
             <div style={{ marginTop: 2, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-              {url ? <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: "#009D91" }}>{value}</a> : value || "—"}
+              {label === "Redes" && value ? (
+                parseSocials(value).map((s, i) => (
+                  <div key={i}>
+                    {s.network && `${s.network}: `}
+                    {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ color: "#009D91" }}>{s.handle}</a> : s.handle}
+                  </div>
+                ))
+              ) : url ? <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: "#009D91" }}>{value}</a> : value || "—"}
             </div>
           </div>
         );
