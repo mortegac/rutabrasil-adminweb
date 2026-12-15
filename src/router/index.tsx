@@ -4,6 +4,7 @@ import AdminLayout from "@/layouts/AdminLayout";
 import PrivateRoute from "./PrivateRoute";
 import PublicRoute from "./PublicRoute";
 import { PATHS } from "./paths";
+import LogoLoader from "@/components/ui/LogoLoader";
 
 const Login = lazy(() => import("@/pages/public/Login"));
 const Dashboard = lazy(() => import("@/pages/private/Dashboard"));
@@ -41,8 +42,8 @@ const RoadmapPage = lazy(() => import("@/pages/private/Roadmap/RoadmapPage"));
 const PartnersPage = lazy(() => import("@/pages/private/Partners/PartnersPage"));
 
 const Fallback = () => (
-  <div className="flex items-center justify-center h-full">
-    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand" />
+  <div className="flex items-center justify-center h-full" style={{ minHeight: 280 }}>
+    <LogoLoader width={220} />
   </div>
 );
 
