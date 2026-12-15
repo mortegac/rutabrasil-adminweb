@@ -1,0 +1,8 @@
+{
+  "perItinerario": "Lo que le cuesta a AWS un itinerario creado en el planner: guardado, correo de aviso y su registro. Es el costo variable de los itinerarios del mes dividido por el número de itinerarios. Monto en dólares, sin IVA.",
+  "perUsuario": "Lo que le cuesta a AWS mantener a un usuario activo durante el mes (su ficha y sus visitas al planner). Se divide entre los usuarios activos del mes, es decir, correos distintos que crearon un itinerario. Monto en dólares, sin IVA.",
+  "fixed": "Lo que cuesta la plataforma aunque no haya ningún usuario ni itinerario: sitio y admin, accesos, alarmas, claves, correo y despliegues. Monto en dólares, sin IVA.",
+  "bill": "Total de lo que AWS cobró en el último mes cerrado, y la proyección que AWS hace para el mes en curso. Monto en dólares, sin IVA.",
+  "network": "Tamaño de la red en el mes: usuarios activos e itinerarios creados.",
+  "listVsBill": "Lo que habría costado el mismo mes si las funciones (Lambda) se pagaran a precio lista, sin la capa gratuita de AWS, contra lo que AWS cobró. Al crecer el uso la capa gratuita se agota, así que esta cifra se acerca más al costo futuro. Monto en dólares, sin IVA."
+}

@@ -22,6 +22,7 @@ export const PATHS = {
   ADMIN_FUENTES: "/panel/admin/fuentes",
   ADMIN_PROVEEDORES: "/panel/admin/proveedores",
   ADMIN_AGENTES: "/panel/admin/agentes",
+  ADMIN_COSTOS_AWS: "/panel/admin/costos-aws",
   PARTNERS: "/panel/partners",
   ROADMAP: "/panel/roadmap",
 } as const;
