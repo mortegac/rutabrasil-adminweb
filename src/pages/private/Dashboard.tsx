@@ -4,6 +4,7 @@ import DashboardGeneral from "./DashboardGeneral";
 
 const PartnersTab = lazy(() => import("./dashboard/PartnersTab"));
 const AwsTab = lazy(() => import("./dashboard/AwsTab"));
+const CloudflareTab = lazy(() => import("./dashboard/CloudflareTab"));
 
 // /panel con pestañas: información actual (visión general), estadística de RutaPartners y costos de AWS.
 export default function Dashboard() {
@@ -12,6 +13,7 @@ export default function Dashboard() {
     { id: "actual", label: "Información actual" },
     ...(hasPermission("admin.partners") ? [{ id: "partners", label: "RutaPartners" }] : []),
     ...(hasPermission("admin.costos-aws") ? [{ id: "aws", label: "Costos AWS" }] : []),
+    ...(hasPermission("admin.cloudflare") ? [{ id: "cloudflare", label: "Cloudflare" }] : []),
   ];
   const [active, setActive] = useState("actual");
   const current = tabs.some((t) => t.id === active) ? active : "actual";
@@ -44,6 +46,7 @@ export default function Dashboard() {
         <Suspense fallback={<p role="status" style={{ color: "#5a7566" }}>Cargando…</p>}>
           {current === "partners" && <PartnersTab />}
           {current === "aws" && <AwsTab />}
+          {current === "cloudflare" && <CloudflareTab />}
         </Suspense>
       </div>
     </div>
