@@ -86,6 +86,27 @@ export interface Place {
   updatedAt?: string;
 }
 
+export type EmergencyTipo = "TELEFONO" | "HOSPITAL" | "POLICIA" | "BOMBEROS" | "CONSULADO" | "OTRO";
+
+export interface EmergencyContact {
+  id: string;
+  destinoId: string;
+  /** Vacío = aplica a todo el destino */
+  zona?: string | null;
+  tipo?: EmergencyTipo | null;
+  nombre: string;
+  telefono?: string | null;
+  direccion?: string | null;
+  detalle?: string | null;
+  lat?: number | null;
+  lon?: number | null;
+  /** AWSJSON: llega como string (a veces doblemente codificado) con un arreglo de URLs */
+  fuentesJson?: unknown;
+  verificadoEn?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Activity {
   id: string;
   placeId: string;

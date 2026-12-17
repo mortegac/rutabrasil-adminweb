@@ -11,6 +11,7 @@ import { usePermissions } from "../../../hooks/usePermissions";
 import BrazilMap from "./BrazilMap";
 import DestinationCityMap from "./DestinationCityMap";
 import StatsTab from "./StatsTab";
+import EmergenciasTab from "./emergency/EmergenciasTab";
 import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_PLACE_BADGE, PLACE_EXTRA_FIELDS } from "./catalogShared";
 
 // ─── GraphQL ────────────────────────────────────────────────────────────────
@@ -109,7 +110,7 @@ export default function PlacesPage() {
   const [slideOpen, setSlideOpen] = useState(false);
   const [form, setForm] = useState<PlaceForm>(emptyForm());
   const isEdit = !!form.id;
-  const [tab, setTab] = useState<"catalogo" | "mapa" | "stats">("stats");
+  const [tab, setTab] = useState<"catalogo" | "mapa" | "stats" | "emergencias">("stats");
 
   const [search, setSearch] = useState("");
   const [filterTipo, setFilterTipo] = useState("");
@@ -242,7 +243,7 @@ export default function PlacesPage() {
 
       {/* Tabs */}
       <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
-        {([["stats", "Dashboard"], ["catalogo", "Catálogo de actividades"], ["mapa", "Mapa de zonas"]] as const).map(([k, label]) => (
+        {([["stats", "Dashboard"], ["catalogo", "Catálogo de actividades"], ["mapa", "Mapa de zonas"], ["emergencias", "Emergencias"]] as const).map(([k, label]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
@@ -279,6 +280,7 @@ export default function PlacesPage() {
         </div>
       )}
       {tab === "stats" && <StatsTab />}
+      {tab === "emergencias" && <EmergenciasTab destinations={destinations} initialDestinoId={destinoId} />}
 
       {tab === "catalogo" && (<>
       {/* Search & filters */}
