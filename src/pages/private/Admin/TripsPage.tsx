@@ -18,7 +18,7 @@ import { brl } from "../Catalog/catalogShared";
 
 // Campos pedidos al GSI tripsBySource (rango de createdAt, ver useTripsInRange).
 const TRIP_FIELDS = `
-  id createdAt nombre email paisOrigen destino dias adultos ninos
+  id createdAt nombre email prefijo telefono fechaInicio paisOrigen destino dias adultos ninos
   ritmo nivelPresupuesto presupuestoTotalBRL interesesJson
   monedaCliente valorRealMoneda fechaTasa itinerarioJson source
 `;
@@ -35,6 +35,9 @@ interface Trip {
   createdAt: string;
   nombre?: string | null;
   email?: string | null;
+  prefijo?: string | null;
+  telefono?: string | null;
+  fechaInicio?: string | null;
   paisOrigen?: string | null;
   destino: string;
   dias: number;
@@ -56,6 +59,10 @@ interface DiaItinerario {
   tema: string;
   actividades: { title: string; time: string; cost: number }[];
 }
+
+const telefonoDe = (t: Trip) => (t.telefono ? `${t.prefijo ? t.prefijo + " " : ""}${t.telefono}` : "—");
+const addDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const fechaDia = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("es-CL", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 
 export default function TripsPage() {
   const { isAdmin } = usePermissions();
@@ -134,7 +141,7 @@ export default function TripsPage() {
       <DayGroupedTable
         title="Itinerarios"
         subtitle="Del más reciente al más antiguo, agrupados por día de creación"
-        columns={["Fecha", "Cliente", "Origen", "Destino", "Días", "Grupo", "Total BRL", "Tasa cliente", "Acciones"]}
+        columns={["Fecha", "Cliente", "Teléfono", "Origen", "Destino", "Días", "Grupo", "Total BRL", "Tasa cliente", "Acciones"]}
         rows={filtered}
         getKey={(t) => t.id}
         getDate={(t) => t.createdAt}
@@ -148,6 +155,7 @@ export default function TripsPage() {
               <div style={{ fontWeight: 600, color: "#064E3B", fontSize: 14 }}>{t.nombre || "Anónimo"}</div>
               <div style={{ fontSize: 12, color: "#5a7566" }}>{t.email || "—"}</div>
             </td>
+            <td style={{ padding: "11px 16px", color: "#18372e", fontSize: 13, whiteSpace: "nowrap" }}>{telefonoDe(t)}</td>
             <td style={{ padding: "11px 16px", color: "#5a7566", fontSize: 14 }}>{t.paisOrigen ?? "—"}</td>
             <td style={{ padding: "11px 16px", fontWeight: 600, color: "#064E3B", fontSize: 14 }}>{t.destino}</td>
             <td style={{ padding: "11px 16px", textAlign: "center", color: "#18372e" }}>{t.dias}</td>
@@ -175,6 +183,8 @@ export default function TripsPage() {
         {detail && (
           <div style={{ fontSize: 14, color: "#18372e" }}>
             <p style={{ margin: "0 0 4px" }}><b>Cliente:</b> {detail.nombre || "Anónimo"} {detail.email ? `· ${detail.email}` : ""}</p>
+            <p style={{ margin: "0 0 4px" }}><b>Teléfono:</b> {telefonoDe(detail)}</p>
+            <p style={{ margin: "0 0 4px" }}><b>Inicio del viaje:</b> {detail.fechaInicio ? `${fechaDia(detail.fechaInicio)} → fin ${fechaDia(addDays(detail.fechaInicio, Math.max(0, detail.dias - 1)))}` : "Sin fecha definida"}</p>
             <p style={{ margin: "0 0 4px" }}><b>Origen:</b> {detail.paisOrigen ?? "—"} · <b>Creado:</b> {fecha(detail.createdAt)}</p>
             <p style={{ margin: "0 0 4px" }}><b>Perfil:</b> {detail.nivelPresupuesto ?? "—"} · ritmo {detail.ritmo ?? "—"}</p>
             {intereses.length > 0 && <p style={{ margin: "0 0 4px" }}><b>Intereses:</b> {intereses.join(", ")}</p>}
@@ -187,7 +197,7 @@ export default function TripsPage() {
             </p>
             {detalleItinerario.map((d) => (
               <div key={d.dia} style={{ borderTop: "1px solid #F2E5C8", padding: "8px 0" }}>
-                <b style={{ color: "#064E3B" }}>Día {d.dia}{d.tema ? ` · ${d.tema}` : ""}</b>
+                <b style={{ color: "#064E3B" }}>Día {d.dia}{detail.fechaInicio ? ` · ${fechaDia(addDays(detail.fechaInicio, d.dia - 1))}` : ""}{d.tema ? ` · ${d.tema}` : ""}</b>
                 {(d.actividades ?? []).map((a, idx) => (
                   <div key={idx} style={{ fontSize: 13, color: "#5a7566", paddingLeft: 10 }}>
                     {a.time} · {a.title} · {brl(a.cost)}
