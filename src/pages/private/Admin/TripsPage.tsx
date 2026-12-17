@@ -61,6 +61,7 @@ interface DiaItinerario {
 }
 
 const telefonoDe = (t: Trip) => (t.telefono ? `${t.prefijo ? t.prefijo + " " : ""}${t.telefono}` : "—");
+const validYmd = (v?: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(`${v}T00:00:00Z`));
 const addDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const fechaDia = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("es-CL", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -184,7 +185,7 @@ export default function TripsPage() {
           <div style={{ fontSize: 14, color: "#18372e" }}>
             <p style={{ margin: "0 0 4px" }}><b>Cliente:</b> {detail.nombre || "Anónimo"} {detail.email ? `· ${detail.email}` : ""}</p>
             <p style={{ margin: "0 0 4px" }}><b>Teléfono:</b> {telefonoDe(detail)}</p>
-            <p style={{ margin: "0 0 4px" }}><b>Inicio del viaje:</b> {detail.fechaInicio ? `${fechaDia(detail.fechaInicio)} → fin ${fechaDia(addDays(detail.fechaInicio, Math.max(0, detail.dias - 1)))}` : "Sin fecha definida"}</p>
+            <p style={{ margin: "0 0 4px" }}><b>Inicio del viaje:</b> {validYmd(detail.fechaInicio) ? `${fechaDia(detail.fechaInicio)} → fin ${fechaDia(addDays(detail.fechaInicio, Math.max(0, detail.dias - 1)))}` : "Sin fecha definida"}</p>
             <p style={{ margin: "0 0 4px" }}><b>Origen:</b> {detail.paisOrigen ?? "—"} · <b>Creado:</b> {fecha(detail.createdAt)}</p>
             <p style={{ margin: "0 0 4px" }}><b>Perfil:</b> {detail.nivelPresupuesto ?? "—"} · ritmo {detail.ritmo ?? "—"}</p>
             {intereses.length > 0 && <p style={{ margin: "0 0 4px" }}><b>Intereses:</b> {intereses.join(", ")}</p>}
@@ -197,7 +198,7 @@ export default function TripsPage() {
             </p>
             {detalleItinerario.map((d) => (
               <div key={d.dia} style={{ borderTop: "1px solid #F2E5C8", padding: "8px 0" }}>
-                <b style={{ color: "#064E3B" }}>Día {d.dia}{detail.fechaInicio ? ` · ${fechaDia(addDays(detail.fechaInicio, d.dia - 1))}` : ""}{d.tema ? ` · ${d.tema}` : ""}</b>
+                <b style={{ color: "#064E3B" }}>Día {d.dia}{validYmd(detail.fechaInicio) ? ` · ${fechaDia(addDays(detail.fechaInicio, d.dia - 1))}` : ""}{d.tema ? ` · ${d.tema}` : ""}</b>
                 {(d.actividades ?? []).map((a, idx) => (
                   <div key={idx} style={{ fontSize: 13, color: "#5a7566", paddingLeft: 10 }}>
                     {a.time} · {a.title} · {brl(a.cost)}
