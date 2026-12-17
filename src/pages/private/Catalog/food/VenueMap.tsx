@@ -16,7 +16,7 @@ export default function VenueMap({ lat, lon, nombre }: { lat: number; lon: numbe
       attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     }).addTo(map);
     // Marcador vectorial: evita las imágenes por defecto de Leaflet, que Vite no resuelve
-    L.circleMarker([lat, lon], { radius: 9, color: "#ffffff", weight: 3, fillColor: "#064E3B", fillOpacity: 1 }).addTo(map).bindTooltip(nombre);
+    L.circleMarker([lat, lon], { radius: 9, color: "#ffffff", weight: 3, fillColor: "#064E3B", fillOpacity: 1 }).addTo(map).bindTooltip(Object.assign(document.createElement("span"), { textContent: nombre }));
     // El panel lateral entra con animación: recalcular el tamaño cuando termine
     const timer = setTimeout(() => map.invalidateSize(), 350);
     return () => { clearTimeout(timer); map.remove(); };
