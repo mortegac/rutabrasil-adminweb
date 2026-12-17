@@ -1,10 +1,16 @@
 import type { EstadoAlta } from "../../../types/schema";
-import { ESTADO_BADGE, ESTADO_LABEL, estadoOf, td, th } from "./partnersShared";
+import { ESTADO_BADGE, ESTADO_LABEL, ORIGEN_LABEL, estadoOf, origenOf, td, th } from "./partnersShared";
 
 export function EstadoBadge({ record }: { record: { estado?: EstadoAlta | null } }) {
   const estado = estadoOf(record);
   const b = ESTADO_BADGE[estado];
   return <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700, background: b.bg, color: b.color, whiteSpace: "nowrap" }}>{ESTADO_LABEL[estado]}</span>;
+}
+
+export function OrigenBadge({ record }: { record: { creadoPorSistema?: boolean | null } }) {
+  const origen = origenOf(record);
+  const manual = origen === "MANUAL";
+  return <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 700, background: manual ? "#F2E5C8" : "#e6f4f3", color: manual ? "#064E3B" : "#009D91", whiteSpace: "nowrap" }}>{ORIGEN_LABEL[origen]}</span>;
 }
 
 export function Table({ head, empty, rows }: { head: string[]; empty: string; rows: { key: string; cells: React.ReactNode[] }[] }) {

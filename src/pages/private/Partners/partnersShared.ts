@@ -45,7 +45,7 @@ const newest = <T extends { createdAt: string }>(list: T[]) => [...list].sort((a
 
 export async function loadPartnersData(): Promise<PartnersData> {
   const [partners, businesses, commissions, destinos, venues, activities, places, providers] = await Promise.all([
-    listAll<Partner>("listPartners", "id nombre email telefono pais tipoPerfil redes audiencia mensaje estado validado consentAt policyVersion notas createdAt"),
+    listAll<Partner>("listPartners", "id nombre email telefono pais tipoPerfil redes audiencia mensaje estado validado creadoPorSistema consentAt policyVersion notas createdAt"),
     listAll<Business>("listBusinesses", "id nombre contacto email telefono tipo destinoSlug direccion sitioWeb redes mensaje plan estado validado consentAt policyVersion notas foodVenueId activityId serviceProviderId createdAt"),
     listAll<PartnerCommission>("listPartnerCommissions", "id importeMinor moneda estado"),
     listAll<Destino>("listDestinations", "id slug nombre"),
@@ -91,6 +91,9 @@ export const ESTADO_BADGE: Record<EstadoAlta, { bg: string; color: string }> = {
   RECHAZADO: { bg: "#fee2e2", color: "#b91c1c" },
   SUSPENDIDO: { bg: "#e8e4da", color: "#18372e" },
 };
+/** Las filas antiguas sin valor se tratan como alta del sistema. */
+export const origenOf = (r: { creadoPorSistema?: boolean | null }): "SISTEMA" | "MANUAL" => (r.creadoPorSistema === false ? "MANUAL" : "SISTEMA");
+export const ORIGEN_LABEL = { SISTEMA: "Sistema", MANUAL: "Manual" } as const;
 export const estadoOf = (r: { estado?: EstadoAlta | null }): EstadoAlta => r.estado ?? "PENDIENTE";
 
 export const BUSINESS_TIPOS: BusinessTipo[] = ["ALOJAMIENTO", "RESTAURANTE", "OPERADOR", "TRANSPORTE", "SERVICIO"];

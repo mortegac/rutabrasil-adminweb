@@ -4,6 +4,7 @@ import type { EstadoAlta } from "../../../types/schema";
 import { inputStyle, labelStyle } from "../Catalog/catalogShared";
 import { safeUrl } from "../Catalog/food/foodShared";
 import { parseSocials } from "./socialLinks";
+import { OrigenBadge } from "./ui";
 import { ESTADOS, ESTADO_LABEL, estadoOf, updateRecord } from "./partnersShared";
 
 export interface LinkField {
@@ -15,7 +16,7 @@ export interface LinkField {
 
 interface Props {
   model: "Partner" | "Business";
-  record: { id: string; estado?: EstadoAlta | null; validado?: boolean | null; notas?: string | null };
+  record: { id: string; creadoPorSistema?: boolean | null; estado?: EstadoAlta | null; validado?: boolean | null; notas?: string | null };
   info: [string, string | null | undefined][];
   links?: LinkField[];
   onSaved: () => Promise<void>;
@@ -50,6 +51,12 @@ export default function RecordPanel({ model, record, info, links = [], onSaved, 
 
   return (
     <div style={{ fontSize: 14, color: "#18372e" }}>
+      {model === "Partner" && (
+        <div style={{ borderBottom: "1px solid #F2E5C8", padding: "8px 0" }}>
+          <div style={{ fontSize: 11, color: "#71837a", textTransform: "uppercase", letterSpacing: 0.5 }}>Origen del alta</div>
+          <div style={{ marginTop: 4 }}><OrigenBadge record={record} /></div>
+        </div>
+      )}
       {info.map(([label, value]) => {
         const url = safeUrl(value);
         return (

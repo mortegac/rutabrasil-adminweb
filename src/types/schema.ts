@@ -168,6 +168,8 @@ export interface Partner {
   mensaje?: string | null;
   estado?: EstadoAlta | null;
   validado?: boolean | null;
+  /** true = alta por el formulario del sistema; false = creado a mano; null (filas antiguas) = Sistema. */
+  creadoPorSistema?: boolean | null;
   consentAt?: string | null;
   policyVersion?: string | null;
   notas?: string | null;

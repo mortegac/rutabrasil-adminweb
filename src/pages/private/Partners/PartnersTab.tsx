@@ -3,14 +3,15 @@ import SearchBar from "../../../components/ui/SearchBar";
 import SlideOver from "../../../components/ui/SlideOver";
 import { selectStyle } from "../Catalog/catalogShared";
 import RecordPanel from "./RecordPanel";
-import { EstadoBadge, Table } from "./ui";
-import { ESTADOS, ESTADO_LABEL, actionButton, estadoOf, fecha, norm, type PartnersData } from "./partnersShared";
+import { EstadoBadge, OrigenBadge, Table } from "./ui";
+import { ESTADOS, ESTADO_LABEL, actionButton, estadoOf, origenOf, fecha, norm, type PartnersData } from "./partnersShared";
 
 export default function PartnersTab({ data, reload }: { data: PartnersData; reload: () => Promise<void> }) {
   const [search, setSearch] = useState("");
   const [estado, setEstado] = useState("");
   const [perfil, setPerfil] = useState("");
   const [validado, setValidado] = useState("");
+  const [origen, setOrigen] = useState("");
   const [openId, setOpenId] = useState("");
   const open = data.partners.find((p) => p.id === openId);
   const perfiles = [...new Set(data.partners.map((p) => p.tipoPerfil).filter((p): p is string => !!p))].sort();
@@ -20,6 +21,7 @@ export default function PartnersTab({ data, reload }: { data: PartnersData; relo
     (!q || [p.nombre, p.email, p.pais].some((v) => norm(v).includes(q))) &&
     (!estado || estadoOf(p) === estado) &&
     (!perfil || p.tipoPerfil === perfil) &&
+    (!origen || origenOf(p) === origen) &&
     (!validado || String(p.validado === true) === validado));
 
   return (
@@ -38,10 +40,15 @@ export default function PartnersTab({ data, reload }: { data: PartnersData; relo
           <option value="true">Validados</option>
           <option value="false">Sin validar</option>
         </select>
+        <select aria-label="Origen" style={selectStyle} value={origen} onChange={(e) => setOrigen(e.target.value)}>
+          <option value="">Todos los orígenes</option>
+          <option value="SISTEMA">Sistema</option>
+          <option value="MANUAL">Manual</option>
+        </select>
       </SearchBar>
 
       <Table
-        head={["Fecha", "Nombre", "Perfil", "País", "Estado", "Validado", "Acciones"]}
+        head={["Fecha", "Nombre", "Perfil", "País", "Estado", "Validado", "Origen", "Acciones"]}
         empty={data.partners.length ? "Ningún partner coincide con los filtros." : "Aún no hay solicitudes de partners."}
         rows={filtered.map((p) => ({
           key: p.id,
@@ -52,6 +59,7 @@ export default function PartnersTab({ data, reload }: { data: PartnersData; relo
             p.pais || "—",
             <EstadoBadge record={p} />,
             p.validado ? "Sí" : "No",
+            <OrigenBadge record={p} />,
             <button style={actionButton} onClick={() => setOpenId(p.id)}>Ver detalle</button>,
           ],
         }))}
