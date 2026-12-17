@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
+import ActivityDescription from "./ActivityDescription";
 import type { Activity, PriceEntry, Temporada } from "../../../types/schema";
 import { Plus, Edit2, Trash2, ArrowLeft } from "lucide-react";
 import SlideOver from "../../../components/ui/SlideOver";
@@ -13,7 +14,7 @@ import { inputStyle, labelStyle, fieldRow, TEMPORADA_BADGE, brl } from "./catalo
 const GET_ACTIVITY = `
   query GetActivity($id: ID!) {
     getActivity(id: $id) {
-      id nombre tipo place { id nombre destino { nombre } }
+      id nombre tipo descripcion place { id nombre destino { nombre } }
     }
   }
 `;
@@ -189,6 +190,7 @@ export default function PricesPage() {
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: "#064E3B" }}>
             Precios · {activity?.nombre ?? "..."}
           </h1>
+          <ActivityDescription text={activity?.descripcion} maxWidth={640} />
           <p style={{ margin: "4px 0 0", color: "#5a7566", fontSize: 14 }}>
             {items.length} registros por fecha y temporada, en reales brasileños (BRL)
           </p>

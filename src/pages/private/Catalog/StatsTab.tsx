@@ -1,3 +1,4 @@
+import ActivityDescription from "./ActivityDescription";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
@@ -17,13 +18,13 @@ const Q_ALL = `
   query CatalogStats {
     listDestinations(limit: 300) { items { id nombre macroregion } }
     listPlaces(limit: 1000) { items { id destinoId tipo nombre zona costoAccesoBRL } }
-    listActivities(limit: 1000) { items { id placeId tipo nombre duracion } }
+    listActivities(limit: 1000) { items { id placeId tipo nombre descripcion duracion } }
     listPriceEntries(limit: 2000) { items { id activityId temporada precioBRL fechaInicio fechaFin } }
   }
 `;
 
 interface PlaceLite { id: string; destinoId: string; tipo: string; nombre: string; zona?: string | null; costoAccesoBRL?: number | null }
-interface ActLite { id: string; placeId: string; tipo: string; nombre: string; duracion?: string | null }
+interface ActLite { id: string; placeId: string; tipo: string; nombre: string; descripcion?: string | null; duracion?: string | null }
 interface PriceLite { id: string; activityId: string; temporada?: string | null; precioBRL: number; fechaInicio?: string | null; fechaFin?: string | null }
 
 const PLACE_TIPOS = ["PLAYA", "SECTOR", "MUSEO", "ATRACCION", "PARQUE"];
@@ -152,6 +153,7 @@ export default function StatsTab() {
                   <b style={{ color: "#064E3B" }}>{a.nombre}</b>
                   {b && <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: b.bg, color: b.color }}>{a.tipo}</span>}
                 </div>
+                <ActivityDescription text={a.descripcion} />
                 <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3 }}>
                   {p.nombre}{a.duracion ? ` · ${a.duracion}` : ""} · {nP} precio{nP === 1 ? "" : "s"}
                 </div>
@@ -178,6 +180,7 @@ export default function StatsTab() {
                 <b style={{ color: "#064E3B", fontSize: 13 }}>{a.nombre}</b>
                 <span style={{ fontWeight: 800, color: "#064E3B" }}>{pr.precioBRL === 0 ? "GRATIS" : brl(pr.precioBRL)}</span>
               </div>
+              <ActivityDescription text={a.descripcion} />
               <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 {tb && <span style={{ padding: "1px 8px", borderRadius: 10, fontSize: 10, fontWeight: 700, background: tb.bg, color: tb.color }}>{pr.temporada}</span>}
                 <span>{pr.fechaInicio ?? "—"}{pr.fechaFin ? ` → ${pr.fechaFin}` : ""}</span>

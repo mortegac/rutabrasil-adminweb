@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
+import ActivityDescription from "./ActivityDescription";
 import type { Activity, ActivityTipo, Place, PriceEntry } from "../../../types/schema";
 import { Plus, Edit2, Trash2, Tags, ArrowLeft } from "lucide-react";
 import SlideOver from "../../../components/ui/SlideOver";
@@ -255,7 +256,7 @@ export default function ActivitiesPage() {
                   <tr key={a.id} style={{ borderTop: "1px solid #F2E5C8", background: i % 2 === 0 ? "white" : "#fffdf8" }}>
                     <td style={{ padding: "12px 16px", fontWeight: 600, color: "#064E3B" }}>
                       {a.nombre}
-                      {a.descripcion && <div style={{ fontWeight: 400, fontSize: 12, color: "#5a7566", marginTop: 2, maxWidth: 420 }}>{a.descripcion}</div>}
+                      <ActivityDescription text={a.descripcion} maxWidth={420} />
                     </td>
                     <td style={{ padding: "12px 16px" }}>
                       {badge ? <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600, background: badge.bg, color: badge.color }}>{a.tipo}</span> : "—"}
