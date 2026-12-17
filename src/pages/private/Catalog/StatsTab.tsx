@@ -2,8 +2,11 @@ import ActivityDescription from "./ActivityDescription";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
-import type { Destination } from "../../../types/schema";
-import { TIPO_PLACE_BADGE, TIPO_ACTIVITY_BADGE, TEMPORADA_BADGE, brl } from "./catalogShared";
+import type { Activity, Destination, Place, PriceEntry } from "../../../types/schema";
+import PlaceDetail from "./detail/PlaceDetail";
+import ActivityDetail from "./detail/ActivityDetail";
+import PriceDetail from "./detail/PriceDetail";
+import { TIPO_PLACE_BADGE, TIPO_ACTIVITY_BADGE, TEMPORADA_BADGE, brl, PLACE_EXTRA_FIELDS, ACTIVITY_EXTRA_FIELDS } from "./catalogShared";
 import SlideOver from "../../../components/ui/SlideOver";
 import FoodSection from "./food/FoodSection";
 import FoodVenueList from "./food/FoodVenueList";
@@ -17,15 +20,17 @@ import { FOOD_TIPOS } from "./food/foodShared";
 const Q_ALL = `
   query CatalogStats {
     listDestinations(limit: 300) { items { id nombre macroregion } }
-    listPlaces(limit: 1000) { items { id destinoId tipo nombre zona costoAccesoBRL } }
-    listActivities(limit: 1000) { items { id placeId tipo nombre descripcion duracion } }
-    listPriceEntries(limit: 2000) { items { id activityId temporada precioBRL fechaInicio fechaFin } }
+    listPlaces(limit: 1000) { items { id destinoId tipo nombre zona lat lon descripcion destacado costoAccesoBRL horario notas ${PLACE_EXTRA_FIELDS} } }
+    listActivities(limit: 1000) { items { id placeId tipo nombre descripcion duracion notas ${ACTIVITY_EXTRA_FIELDS} } }
+    listPriceEntries(limit: 2000) { items { id activityId temporada precioBRL precioReducidoBRL fechaInicio fechaFin diasGratis descuentos notas } }
   }
 `;
 
-interface PlaceLite { id: string; destinoId: string; tipo: string; nombre: string; zona?: string | null; costoAccesoBRL?: number | null }
-interface ActLite { id: string; placeId: string; tipo: string; nombre: string; descripcion?: string | null; duracion?: string | null }
-interface PriceLite { id: string; activityId: string; temporada?: string | null; precioBRL: number; fechaInicio?: string | null; fechaFin?: string | null }
+type PlaceLite = Place & { tipo: string };
+type ActLite = Activity & { tipo: string };
+type PriceLite = PriceEntry;
+
+type Drill = { kind: "place"; item: PlaceLite } | { kind: "act"; item: ActLite } | { kind: "price"; item: PriceLite; act: ActLite };
 
 const PLACE_TIPOS = ["PLAYA", "SECTOR", "MUSEO", "ATRACCION", "PARQUE"];
 const ACT_TIPOS = ["ENTRADA", "TOUR", "AVENTURA", "GASTRONOMIA", "EVENTO"];
@@ -40,6 +45,8 @@ export default function StatsTab() {
   const [acts, setActs] = useState<ActLite[]>([]);
   const [prices, setPrices] = useState<PriceLite[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
+  // Ítem elegido dentro de la lista del SlideOver: muestra su detalle completo
+  const [drill, setDrill] = useState<Drill | null>(null);
   // Categoría de actividad elegida en las etiquetas: filtra la tabla de zonas
   const [cat, setCat] = useState("");
   const { venues: foodVenues, loading: foodLoading } = useFoodVenues();
@@ -103,6 +110,7 @@ export default function StatsTab() {
 
   const open = (dest: Destination, kind: DetailKind, tipo?: string, has?: boolean) => {
     if (has === false) return;
+    setDrill(null);
     setDetail({ dest, kind, tipo });
   };
 
@@ -112,6 +120,22 @@ export default function StatsTab() {
     const { dest, kind, tipo } = detail;
     const ps = placesOf(dest.id);
     const rowStyle: React.CSSProperties = { borderTop: "1px solid #F2E5C8", padding: "10px 0" };
+
+    const placeById = (id: string) => places.find((x) => x.id === id) ?? null;
+    const rowBtn: React.CSSProperties = { ...rowStyle, display: "block", width: "100%", textAlign: "left", background: "none", border: "none", borderTop: "1px solid #F2E5C8", cursor: "pointer", fontFamily: "inherit", color: "inherit" };
+
+    if (drill) {
+      const act = drill.kind === "price" ? drill.act : drill.kind === "act" ? drill.item : null;
+      const parent = drill.kind === "place" ? null : placeById(act?.placeId ?? "");
+      return (
+        <div>
+          <button onClick={() => setDrill(null)} style={{ background: "none", border: "none", padding: 0, marginBottom: 12, cursor: "pointer", color: "#009D91", fontWeight: 700, fontSize: 13, fontFamily: "inherit" }}>← Volver</button>
+          {drill.kind === "place" && <PlaceDetail key={drill.item.id} place={drill.item} destinoNombre={dest.nombre} />}
+          {drill.kind === "act" && <ActivityDetail key={drill.item.id} activity={drill.item} place={parent} destinoNombre={dest.nombre} />}
+          {drill.kind === "price" && <PriceDetail key={drill.item.id} price={drill.item} activity={drill.act} place={parent} destinoNombre={dest.nombre} />}
+        </div>
+      );
+    }
 
     if (kind === "gastronomia") return <FoodVenueList key={dest.id} venues={venuesOf(dest.id)} />;
 
@@ -124,7 +148,7 @@ export default function StatsTab() {
             const b = TIPO_PLACE_BADGE[p.tipo];
             const nA = actsOf(p.id).length;
             return (
-              <div key={p.id} style={rowStyle}>
+              <button key={p.id} type="button" onClick={() => setDrill({ kind: "place", item: p })} style={rowBtn}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                   <b style={{ color: "#064E3B" }}>{p.nombre}</b>
                   {b && <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: b.bg, color: b.color }}>{p.tipo}</span>}
@@ -132,7 +156,7 @@ export default function StatsTab() {
                 <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3 }}>
                   {p.zona ?? "Sin zona"} · {nA} actividad{nA === 1 ? "" : "es"} · {(p.costoAccesoBRL ?? 0) === 0 ? "acceso gratuito" : `acceso ${brl(p.costoAccesoBRL ?? 0)}`}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -148,7 +172,7 @@ export default function StatsTab() {
             const b = TIPO_ACTIVITY_BADGE[a.tipo];
             const nP = (pricesByAct.get(a.id) ?? []).length;
             return (
-              <div key={a.id} style={rowStyle}>
+              <button key={a.id} type="button" onClick={() => setDrill({ kind: "act", item: a })} style={rowBtn}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                   <b style={{ color: "#064E3B" }}>{a.nombre}</b>
                   {b && <span style={{ padding: "2px 9px", borderRadius: 12, fontSize: 11, fontWeight: 700, background: b.bg, color: b.color }}>{a.tipo}</span>}
@@ -157,7 +181,7 @@ export default function StatsTab() {
                 <div style={{ fontSize: 12, color: "#5a7566", marginTop: 3 }}>
                   {p.nombre}{a.duracion ? ` · ${a.duracion}` : ""} · {nP} precio{nP === 1 ? "" : "s"}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -175,7 +199,7 @@ export default function StatsTab() {
           const tb = pr.temporada ? TEMPORADA_BADGE[pr.temporada] : null;
           const vencido = !!pr.fechaFin && String(pr.fechaFin) < hoy;
           return (
-            <div key={pr.id} style={rowStyle}>
+            <button key={pr.id} type="button" onClick={() => setDrill({ kind: "price", item: pr, act: a })} style={rowBtn}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                 <b style={{ color: "#064E3B", fontSize: 13 }}>{a.nombre}</b>
                 <span style={{ fontWeight: 800, color: "#064E3B" }}>{pr.precioBRL === 0 ? "GRATIS" : brl(pr.precioBRL)}</span>
@@ -188,7 +212,7 @@ export default function StatsTab() {
                   {vencido ? "Vencido" : "Vigente"}
                 </span>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -301,7 +325,7 @@ export default function StatsTab() {
 
       <FoodSection venues={foodVenues} dests={dests} loading={foodLoading} />
 
-      <SlideOver open={!!detail} onClose={() => setDetail(null)} title={detailTitle} width={540}>
+      <SlideOver open={!!detail} onClose={() => { setDetail(null); setDrill(null); }} title={detailTitle} width={540}>
         {renderDetail()}
       </SlideOver>
     </div>

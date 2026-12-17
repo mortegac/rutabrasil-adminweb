@@ -66,3 +66,7 @@ export function brl(v: number | null | undefined): string {
   if (v == null) return "—";
   return `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+// Campos nuevos del backend, verificados por introspección en el esquema desplegado.
+export const PLACE_EXTRA_FIELDS = "direccion ciudad sitioWeb telefonosJson redesJson imagenesJson fuentesJson verificadoEn";
+export const ACTIVITY_EXTRA_FIELDS = "sitioWeb reservaUrl horario fuentesJson verificadoEn";

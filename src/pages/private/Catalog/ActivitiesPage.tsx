@@ -4,17 +4,18 @@ import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
 import ActivityDescription from "./ActivityDescription";
 import type { Activity, ActivityTipo, Place, PriceEntry } from "../../../types/schema";
-import { Plus, Edit2, Trash2, Tags, ArrowLeft } from "lucide-react";
+import { Plus, Edit2, Trash2, Tags, ArrowLeft, Eye } from "lucide-react";
+import ActivityDetail from "./detail/ActivityDetail";
 import SlideOver from "../../../components/ui/SlideOver";
 import SearchBar from "../../../components/ui/SearchBar";
 import { usePermissions } from "../../../hooks/usePermissions";
-import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_ACTIVITY_BADGE, TEMPORADA_BADGE, brl } from "./catalogShared";
+import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_ACTIVITY_BADGE, TEMPORADA_BADGE, brl, PLACE_EXTRA_FIELDS, ACTIVITY_EXTRA_FIELDS } from "./catalogShared";
 
 // ─── GraphQL ────────────────────────────────────────────────────────────────
 
 const GET_PLACE = `
   query GetPlace($id: ID!) {
-    getPlace(id: $id) { id nombre tipo zona destino { id nombre } }
+    getPlace(id: $id) { id destinoId nombre tipo zona lat lon descripcion horario costoAccesoBRL ${PLACE_EXTRA_FIELDS} destino { id nombre } }
   }
 `;
 
@@ -22,7 +23,7 @@ const GET_PLACE = `
 const LIST_ACTIVITIES = `
   query ActivitiesByPlace($placeId: ID!) {
     activitiesByPlace(placeId: $placeId, limit: 500) {
-      items { id placeId nombre tipo descripcion duracion notas }
+      items { id placeId nombre tipo descripcion duracion notas ${ACTIVITY_EXTRA_FIELDS} }
     }
   }
 `;
@@ -88,6 +89,7 @@ export default function ActivitiesPage() {
   const { placeId = "" } = useParams();
   const navigate = useNavigate();
   // Drawer de detalle de precios (patrón detail-slideover de FLEVE)
+  const [detailAct, setDetailAct] = useState<Activity | null>(null);
   const [priceDetail, setPriceDetail] = useState<Activity | null>(null);
   const [prices, setPrices] = useState<PriceEntry[]>([]);
   const [pricesLoading, setPricesLoading] = useState(false);
@@ -265,6 +267,13 @@ export default function ActivitiesPage() {
                     <td style={{ padding: "12px 16px" }}>
                       <div style={{ display: "flex", gap: 8 }}>
                         <button
+                          onClick={() => setDetailAct(a)}
+                          title="Ver detalle" aria-label={`Ver detalle de ${a.nombre}`}
+                          style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: "#F2E5C8", border: "none", borderRadius: 6, cursor: "pointer", color: "#064E3B", fontWeight: 600, fontSize: 12 }}
+                        >
+                          <Eye size={14} /> Detalle
+                        </button>
+                        <button
                           onClick={() => void openPrices(a)}
                           title="Precios por temporada"
                           style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: "#e6f4f3", border: "none", borderRadius: 6, cursor: "pointer", color: "#009D91", fontWeight: 600, fontSize: 12 }}
@@ -286,6 +295,10 @@ export default function ActivitiesPage() {
           </table>
         </div>
       )}
+
+      <SlideOver open={!!detailAct} onClose={() => setDetailAct(null)} title="Detalle de la actividad" width={540}>
+        {detailAct && <ActivityDetail key={detailAct.id} activity={detailAct} place={place} destinoNombre={place?.destino?.nombre} />}
+      </SlideOver>
 
       {/* Detalle de precios (drawer estilo FLEVE: header con pills, montos y secciones) */}
       <SlideOver open={!!priceDetail} onClose={() => setPriceDetail(null)} title="Precios por temporada" width={520}>

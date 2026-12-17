@@ -73,6 +73,15 @@ export interface Place {
   horario?: string | null;
   notas?: string | null;
   orden?: number | null;
+  // Campos opcionales nuevos del backend (AWSJSON llega como string)
+  direccion?: string | null;
+  ciudad?: string | null;
+  sitioWeb?: string | null;
+  telefonosJson?: unknown;
+  redesJson?: unknown;
+  imagenesJson?: unknown;
+  fuentesJson?: unknown;
+  verificadoEn?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -85,6 +94,11 @@ export interface Activity {
   descripcion?: string | null;
   duracion?: string | null;
   notas?: string | null;
+  sitioWeb?: string | null;
+  reservaUrl?: string | null;
+  horario?: string | null;
+  fuentesJson?: unknown;
+  verificadoEn?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

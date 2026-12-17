@@ -3,14 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
 import type { Destination, Place, PlaceTipo } from "../../../types/schema";
-import { Plus, Edit2, Trash2, ListTree } from "lucide-react";
+import { Plus, Edit2, Trash2, ListTree, Eye } from "lucide-react";
+import PlaceDetail from "./detail/PlaceDetail";
 import SlideOver from "../../../components/ui/SlideOver";
 import SearchBar from "../../../components/ui/SearchBar";
 import { usePermissions } from "../../../hooks/usePermissions";
 import BrazilMap from "./BrazilMap";
 import DestinationCityMap from "./DestinationCityMap";
 import StatsTab from "./StatsTab";
-import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_PLACE_BADGE } from "./catalogShared";
+import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_PLACE_BADGE, PLACE_EXTRA_FIELDS } from "./catalogShared";
 
 // ─── GraphQL ────────────────────────────────────────────────────────────────
 
@@ -21,12 +22,12 @@ const LIST_DESTINATIONS = `
 `;
 
 // GSI placesByDestino: consulta indexada, sin scan
-const LIST_PLACES = `
+const LIST_PLACES = /* GraphQL */ `
   query PlacesByDestino($destinoId: ID!) {
     placesByDestino(destinoId: $destinoId, limit: 500) {
       items {
         id destinoId nombre tipo zona lat lon descripcion destacado
-        costoAccesoBRL horario notas orden
+        costoAccesoBRL horario notas orden ${PLACE_EXTRA_FIELDS}
       }
     }
   }
@@ -104,6 +105,7 @@ export default function PlacesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const [detailPlace, setDetailPlace] = useState<Place | null>(null);
   const [slideOpen, setSlideOpen] = useState(false);
   const [form, setForm] = useState<PlaceForm>(emptyForm());
   const isEdit = !!form.id;
@@ -324,6 +326,13 @@ export default function PlacesPage() {
                     <td style={{ padding: "12px 16px" }}>
                       <div style={{ display: "flex", gap: 8 }}>
                         <button
+                          onClick={() => setDetailPlace(p)}
+                          title="Ver detalle" aria-label={`Ver detalle de ${p.nombre}`}
+                          style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: "#F2E5C8", border: "none", borderRadius: 6, cursor: "pointer", color: "#064E3B", fontWeight: 600, fontSize: 12 }}
+                        >
+                          <Eye size={14} /> Detalle
+                        </button>
+                        <button
                           onClick={() => navigate(`/panel/catalogo/${p.id}/actividades`)}
                           title="Actividades y precios"
                           style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", background: "#e6f4f3", border: "none", borderRadius: 6, cursor: "pointer", color: "#009D91", fontWeight: 600, fontSize: 12 }}
@@ -347,6 +356,10 @@ export default function PlacesPage() {
       )}
 
       </>)}
+
+      <SlideOver open={!!detailPlace} onClose={() => setDetailPlace(null)} title="Detalle del lugar" width={540}>
+        {detailPlace && <PlaceDetail key={detailPlace.id} place={detailPlace} destinoNombre={destinoNombre} />}
+      </SlideOver>
 
       {/* SlideOver */}
       <SlideOver open={slideOpen} onClose={handleClose} title={isEdit ? "Editar lugar" : "Nuevo lugar"} width={540}>

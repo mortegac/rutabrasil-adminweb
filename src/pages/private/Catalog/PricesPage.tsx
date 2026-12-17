@@ -3,18 +3,19 @@ import { useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { client } from "../../../lib/amplify-client";
 import ActivityDescription from "./ActivityDescription";
-import type { Activity, PriceEntry, Temporada } from "../../../types/schema";
-import { Plus, Edit2, Trash2, ArrowLeft } from "lucide-react";
+import type { Activity, Place, PriceEntry, Temporada } from "../../../types/schema";
+import { Plus, Edit2, Trash2, ArrowLeft, Eye } from "lucide-react";
+import PriceDetail from "./detail/PriceDetail";
 import SlideOver from "../../../components/ui/SlideOver";
 import { usePermissions } from "../../../hooks/usePermissions";
-import { inputStyle, labelStyle, fieldRow, TEMPORADA_BADGE, brl } from "./catalogShared";
+import { inputStyle, labelStyle, fieldRow, TEMPORADA_BADGE, brl, PLACE_EXTRA_FIELDS } from "./catalogShared";
 
 // ─── GraphQL ────────────────────────────────────────────────────────────────
 
 const GET_ACTIVITY = `
   query GetActivity($id: ID!) {
     getActivity(id: $id) {
-      id nombre tipo descripcion place { id nombre destino { nombre } }
+      id nombre tipo descripcion place { id nombre tipo zona lat lon descripcion horario costoAccesoBRL ${PLACE_EXTRA_FIELDS} destino { nombre } }
     }
   }
 `;
@@ -81,7 +82,7 @@ function toForm(p: PriceEntry): PriceForm {
   };
 }
 
-type ActivityWithPlace = Activity & { place?: { id: string; nombre: string; destino?: { nombre: string } } };
+type ActivityWithPlace = Activity & { place?: Place & { destino?: { nombre: string } } };
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -94,6 +95,7 @@ export default function PricesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const [detailPrice, setDetailPrice] = useState<PriceEntry | null>(null);
   const [slideOpen, setSlideOpen] = useState(false);
   const [form, setForm] = useState<PriceForm>(emptyForm());
   const isEdit = !!form.id;
@@ -233,17 +235,18 @@ export default function PricesPage() {
                     <td style={{ padding: "12px 16px", fontWeight: 700, color: "#064E3B" }}>{brl(p.precioBRL)}</td>
                     <td style={{ padding: "12px 16px", color: "#5a7566", fontSize: 14 }}>{brl(p.precioReducidoBRL)}</td>
                     <td style={{ padding: "12px 16px", color: "#5a7566", fontSize: 13, maxWidth: 320 }}>
-                      {p.diasGratis && p.diasGratis !== "ninguno" && <div>🆓 {p.diasGratis}</div>}
+                      {p.diasGratis && p.diasGratis !== "ninguno" && <div>{p.diasGratis}</div>}
                       {p.descuentos && p.descuentos !== "ninguno" && <div>{p.descuentos}</div>}
                       {(!p.diasGratis || p.diasGratis === "ninguno") && (!p.descuentos || p.descuentos === "ninguno") && "—"}
                     </td>
                     <td style={{ padding: "12px 16px" }}>
-                      {canWrite && (
-                        <div style={{ display: "flex", gap: 8 }}>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button onClick={() => setDetailPrice(p)} title="Ver detalle" aria-label="Ver detalle del precio" style={{ padding: "6px 10px", background: "#e6f4f3", border: "none", borderRadius: 6, cursor: "pointer", color: "#009D91" }}><Eye size={14} /></button>
+                        {canWrite && (<>
                           <button onClick={() => { setForm(toForm(p)); setSlideOpen(true); }} style={{ padding: "6px 10px", background: "#F2E5C8", border: "none", borderRadius: 6, cursor: "pointer", color: "#064E3B" }}><Edit2 size={14} /></button>
                           <button onClick={() => void handleDelete(p.id)} style={{ padding: "6px 10px", background: "#fee2e2", border: "none", borderRadius: 6, cursor: "pointer", color: "#dc2626" }}><Trash2 size={14} /></button>
-                        </div>
-                      )}
+                        </>)}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -252,6 +255,10 @@ export default function PricesPage() {
           </table>
         </div>
       )}
+
+      <SlideOver open={!!detailPrice} onClose={() => setDetailPrice(null)} title="Detalle del precio" width={540}>
+        {detailPrice && <PriceDetail key={detailPrice.id} price={detailPrice} activity={activity} place={activity?.place} destinoNombre={activity?.place?.destino?.nombre} />}
+      </SlideOver>
 
       <SlideOver open={slideOpen} onClose={handleClose} title={isEdit ? "Editar precio" : "Nuevo precio"} width={540}>
         <div>
