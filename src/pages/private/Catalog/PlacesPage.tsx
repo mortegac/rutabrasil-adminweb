@@ -9,7 +9,7 @@ import SlideOver from "../../../components/ui/SlideOver";
 import SearchBar from "../../../components/ui/SearchBar";
 import { usePermissions } from "../../../hooks/usePermissions";
 import BrazilMap from "./BrazilMap";
-import DestinationCityMap from "./DestinationCityMap";
+import CatalogMap from "./map/CatalogMap";
 import StatsTab from "./StatsTab";
 import EmergenciasTab from "./emergency/EmergenciasTab";
 import { inputStyle, labelStyle, selectStyle, fieldRow, TIPO_PLACE_BADGE, PLACE_EXTRA_FIELDS } from "./catalogShared";
@@ -267,7 +267,7 @@ export default function PlacesPage() {
             onSelect={(id) => setMapDetailId(id)}
           />
           {(mapDetailId ?? destinoId) ? (
-            <DestinationCityMap
+            <CatalogMap
               destinoId={mapDetailId ?? destinoId}
               destinoNombre={destinations.find((d) => d.id === (mapDetailId ?? destinoId))?.nombre ?? ""}
               onOpenCatalog={() => { setDestinoId(mapDetailId ?? destinoId); setTab("catalogo"); }}
