@@ -14,6 +14,7 @@ export const PATHS = {
   ORGANIZATION_EDIT: "/panel/organizaciones/:id/editar",
   LOGISTICA: "/panel/logistica",
   CATALOGO: "/panel/catalogo",
+  CATALOGO_CASAS_CAMBIO: "/panel/catalogo/casas-de-cambio",
   CATALOGO_ACTIVITIES: "/panel/catalogo/:placeId/actividades",
   CATALOGO_PRICES: "/panel/catalogo/actividades/:activityId/precios",
   ADMIN_USUARIOS: "/panel/admin/usuarios",

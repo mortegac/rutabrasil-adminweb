@@ -27,6 +27,7 @@ const NAV: NavItem[] = [
   { to: PATHS.RUTAS,         label: "Rutas",          icon: Route,           group: "Contenido" },
   { to: PATHS.LOGISTICA,     label: "Logística",      icon: BookOpen,        group: "Contenido" },
   { to: PATHS.CATALOGO,      label: "Catálogo",       icon: Landmark,        group: "Contenido", perm: "menu.catalogo" },
+  { to: PATHS.CATALOGO_CASAS_CAMBIO, label: "Casas de cambio", icon: Landmark, group: "Contenido", perm: "menu.catalogo" },
   { to: PATHS.ORGANIZATIONS, label: "Organizaciones", icon: Building2,       group: "Configuración" },
   { to: PATHS.ADMIN_USUARIOS, label: "Usuarios",      icon: Users,           group: "Administración", perm: "admin.usuarios" },
   { to: PATHS.ADMIN_CLIENTES, label: "Clientes",      icon: Contact,         group: "Administración", perm: "admin.clientes" },

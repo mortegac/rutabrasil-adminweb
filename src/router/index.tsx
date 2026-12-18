@@ -26,6 +26,7 @@ const OrganizationForm = lazy(
 const LogisticaPage = lazy(
   () => import("@/pages/private/Logistica/LogisticaPage")
 );
+const ExchangeHousesPage = lazy(() => import("@/pages/private/Catalog/ExchangeHousesPage"));
 const PlacesPage = lazy(() => import("@/pages/private/Catalog/PlacesPage"));
 const ActivitiesPage = lazy(
   () => import("@/pages/private/Catalog/ActivitiesPage")
@@ -172,6 +173,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Fallback />}>
                 <PlacesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: "catalogo/casas-de-cambio",
+            element: (
+              <Suspense fallback={<Fallback />}>
+                <ExchangeHousesPage />
               </Suspense>
             ),
           },
