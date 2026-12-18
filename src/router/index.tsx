@@ -5,6 +5,7 @@ import PrivateRoute from "./PrivateRoute";
 import PublicRoute from "./PublicRoute";
 import { PATHS } from "./paths";
 import LogoLoader from "@/components/ui/LogoLoader";
+import RouteError from "@/components/ui/RouteError";
 
 const Login = lazy(() => import("@/pages/public/Login"));
 const Dashboard = lazy(() => import("@/pages/private/Dashboard"));
@@ -52,10 +53,12 @@ const Fallback = () => (
 export const router = createBrowserRouter([
   {
     path: "/",
+    errorElement: <RouteError />,
     element: <Navigate to={PATHS.LOGIN} replace />,
   },
   {
     path: "/auth",
+    errorElement: <RouteError />,
     element: <PublicRoute />,
     children: [
       {
@@ -70,6 +73,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "/panel",
+    errorElement: <RouteError />,
     element: <PrivateRoute />,
     children: [
       {
